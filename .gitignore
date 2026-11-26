@@ -1,0 +1,23 @@
+# Environment variables
+.env
+.env.*
+
+# Databases
+*.db
+
+# Dependencies
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Build outputs
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db

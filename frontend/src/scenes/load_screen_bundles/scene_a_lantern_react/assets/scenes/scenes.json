@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0",
+  "budget_kb": {
+    "per_scene_max": 60,
+    "all_scenes_max": 250
+  },
+  "scenes": [
+    {
+      "id": "lantern",
+      "name": "The Lantern",
+      "mood": "comfort",
+      "palettes": [
+        "warm",
+        "cool",
+        "bright"
+      ],
+      "speeds": [
+        "slow",
+        "normal",
+        "lively"
+      ],
+      "ghost_moods": [
+        "sleepy",
+        "shy",
+        "cheerful",
+        "cheeky"
+      ],
+      "accessories": [
+        "none",
+        "scarf",
+        "party_hat",
+        "bandage_cap",
+        "tiny_cape"
+      ],
+      "sprites": {
+        "room": {
+          "file": "assets/scenes/lantern/room.svg",
+          "frames": 1,
+          "palette_variants": [
+            "warm",
+            "cool",
+            "bright"
+          ]
+        },
+        "lantern_flame": {
+          "file": "assets/scenes/lantern/lantern_flame.svg",
+          "frames": 2,
+          "brightness_steps": 3
+        },
+        "ghost_base": {
+          "file": "assets/scenes/lantern/ghost_base.svg",
+          "idle_frames": 2,
+          "reaction_frames": 2,
+          "moods": [
+            "sleepy",
+            "shy",
+            "cheerful",
+            "cheeky"
+          ]
+        },
+        "accessories": {
+          "file": "assets/scenes/lantern/accessories.svg",
+          "items": [
+            "scarf",
+            "party_hat",
+            "bandage_cap",
+            "tiny_cape"
+          ]
+        }
+      },
+      "interactions": [
+        "press_and_hold_lantern",
+        "toggle_window_moon",
+        "drop_accessory",
+        "poke_shelf_gourd"
+      ],
+      "captions": [
+        "Lighting the lantern",
+        "Warming up the room",
+        "Just a moment",
+        "Taking it slow",
+        "Settling in",
+        "Almost there"
+      ]
+    }
+  ]
+}

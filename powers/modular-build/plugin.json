@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "modular-build",
+  "version": "1.0.0",
+  "description": "Modular Build Framework workflows: scoped fixes, alignment checks, permanent checks, claims audits, and handoff updates.",
+  "author": { "name": "Remember Builder" },
+  "keywords": ["verify", "fix", "regression", "handoff", "audit", "alignment"]
+}

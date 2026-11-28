@@ -1,0 +1,91 @@
+{
+  "version": "1.0.0",
+  "budget_kb": {
+    "per_scene_max": 60,
+    "all_scenes_max": 250
+  },
+  "scenes": [
+    {
+      "id": "firefly",
+      "name": "The Firefly Burst",
+      "mood": "celebration",
+      "palettes": [
+        "bright",
+        "warm",
+        "cool"
+      ],
+      "speeds": [
+        "slow",
+        "normal",
+        "lively"
+      ],
+      "ghost_moods": [
+        "cheerful",
+        "sleepy",
+        "shy",
+        "cheeky"
+      ],
+      "accessories": [
+        "none",
+        "scarf",
+        "party_hat",
+        "bandage_cap",
+        "tiny_cape"
+      ],
+      "sprites": {
+        "patch_bg": {
+          "file": "assets/scenes/firefly/patch_bg.svg",
+          "frames": 1,
+          "palette_variants": [
+            "bright",
+            "warm",
+            "cool"
+          ]
+        },
+        "fireflies": {
+          "file": "assets/scenes/firefly/fireflies.svg",
+          "count": 6,
+          "blink_frames": 3
+        },
+        "confetti": {
+          "file": "assets/scenes/firefly/confetti.svg",
+          "frames": 3
+        },
+        "ghost_base": {
+          "file": "assets/scenes/firefly/ghost_base.svg",
+          "idle_frames": 2,
+          "reaction_frames": 2,
+          "moods": [
+            "cheerful",
+            "sleepy",
+            "shy",
+            "cheeky"
+          ]
+        },
+        "accessories": {
+          "file": "assets/scenes/firefly/accessories.svg",
+          "items": [
+            "party_hat",
+            "scarf",
+            "bandage_cap",
+            "tiny_cape"
+          ]
+        }
+      },
+      "interactions": [
+        "tap_fireflies_confetti",
+        "tap_pumpkins_bounce_confetti",
+        "bg_flying_ghost_after_3_fireflies",
+        "drop_accessory"
+      ],
+      "captions": [
+        "Gathering fireflies",
+        "Something to celebrate",
+        "Lighting up the patch",
+        "Pumpkins on parade",
+        "Almost there",
+        "One sec"
+      ]
+    }
+  ]
+}

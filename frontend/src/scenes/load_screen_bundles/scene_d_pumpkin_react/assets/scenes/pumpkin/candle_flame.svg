@@ -1,0 +1,9 @@
+<svg viewBox="4 40 12 24" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <rect x="6" y="59" width="7" height="2" fill="var(--c-metal, #685a7d)"/>
+  <rect x="12" y="57" width="2" height="3" fill="var(--c-metal, #685a7d)"/>
+  <rect x="7" y="50" width="5" height="9" fill="var(--c-env, #fff6e0)"/>
+  <rect x="9" y="48" width="1" height="2" fill="var(--c-bg, #120d1c)"/>
+  <rect x="9" y="43" width="1" height="2" fill="var(--c-glow, #ffaa4c)"/>
+  <rect x="8" y="45" width="3" height="3" fill="var(--c-flame, #ffe470)"/>
+  <rect x="9" y="46" width="1" height="2" fill="var(--c-flame-core, #ffffff)"/>
+</svg>

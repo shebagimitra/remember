@@ -1,23 +1,30 @@
-# Environment variables
+# Secrets (NEVER commit .env)
 .env
 .env.*
+!.env.example
 
-# Databases
-*.db
-
-# Dependencies
-node_modules/
+# IMPORTANT: NEVER add .kiro/ or any .kiro/ subfolder here (Kiroween rule)
 
 # Python
 __pycache__/
 *.py[cod]
-venv/
 .venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
 
-# Build outputs
-dist/
-build/
+# SQLite runtime sandboxes
+sandboxes/
+*.db
+*.sqlite3
 
-# OS files
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# OS / Editor
 .DS_Store
 Thumbs.db

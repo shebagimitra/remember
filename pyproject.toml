@@ -1,0 +1,46 @@
+[project]
+name = "remember"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S110", "S112", "TID251"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.getenv".msg = "Read settings through C3 config accessors (backend/app/config.py); do not read env vars here."
+"os.environ".msg = "Read settings through C3 config accessors (backend/app/config.py); do not read env vars here."
+
+[tool.ruff.lint.per-file-ignores]
+"backend/app/config.py" = ["TID251"]
+"scripts/verify.py" = ["TID251"]
+"backend/tests/**" = ["S110", "S112"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+asyncio_mode = "auto"
+
+[tool.importlinter]
+root_package = "backend.app"
+
+[[tool.importlinter.contracts]]
+name = "Harness modules are independent (import contracts and C3 config/wrappers only)"
+type = "independence"
+modules = [
+    "backend.app.harness.eligibility",
+    "backend.app.harness.enrichment",
+    "backend.app.harness.intent",
+    "backend.app.harness.filter",
+    "backend.app.harness.fit",
+    "backend.app.harness.trust",
+]

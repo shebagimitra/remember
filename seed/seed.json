@@ -1,0 +1,508 @@
+{
+  "demo_start_date": "2026-11-23T12:00:00Z",
+  "people": [
+    { "id": "p_maya", "name": "Maya", "avatar_key": "maya" },
+    { "id": "p_sam", "name": "Sam", "avatar_key": "sam" },
+    { "id": "p_jordan", "name": "Jordan", "avatar_key": "jordan" },
+    { "id": "p_priya", "name": "Priya", "avatar_key": "priya" }
+  ],
+  "relationships": [
+    { "sender_id": "p_sam", "recipient_id": "p_maya", "label": "close friend" },
+    { "sender_id": "p_jordan", "recipient_id": "p_maya", "label": "partner" },
+    { "sender_id": "p_priya", "recipient_id": "p_maya", "label": "friend" }
+  ],
+  "events": [
+    {
+      "id": "ev_grad_interview",
+      "recipient_id": "p_maya",
+      "title": "Grad school interview",
+      "scheduled_at": "2026-11-27T15:00:00Z"
+    }
+  ],
+  "chips": [
+    {
+      "id": "chip_funny",
+      "label": "Something funny they said",
+      "emotional_job": "humor",
+      "default_scene": "pumpkin"
+    },
+    {
+      "id": "chip_thinking",
+      "label": "They were thinking of you",
+      "emotional_job": "thinking_of_you",
+      "default_scene": "lantern"
+    },
+    {
+      "id": "chip_memory",
+      "label": "A memory of us",
+      "emotional_job": "shared_memory",
+      "default_scene": "lantern"
+    },
+    {
+      "id": "chip_admire",
+      "label": "What they admire about you",
+      "emotional_job": "admiration",
+      "default_scene": "firefly"
+    },
+    {
+      "id": "chip_proud",
+      "label": "A time they were proud of you",
+      "emotional_job": "pride",
+      "default_scene": "firefly"
+    },
+    {
+      "id": "chip_rough_day",
+      "label": "Something for a rough day",
+      "emotional_job": "comfort",
+      "default_scene": "lantern"
+    },
+    {
+      "id": "chip_self_doubt",
+      "label": "Something for when you doubt yourself",
+      "emotional_job": "self_belief",
+      "default_scene": "fog"
+    }
+  ],
+  "contributions": [
+    {
+      "id": "S1",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "memory",
+      "text": "Remember in summer you got a blue popsicle in uni and ran straight through a door into the prof and the popsicle stuck on his cheek?",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S1",
+        "summary": "Funny university memory of Maya running into a professor with a blue popsicle.",
+        "emotional_jobs": ["humor", "shared_memory"],
+        "suits": ["light_mood", "dull_day"],
+        "avoid_when": ["heartbreak", "wants_space", "anger_at_sender"],
+        "tone": ["playful", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S2",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "I love how you do things and make it look effortless always. I'm sure you struggle and find things difficult the same way we all do, but you make it look so easy. I hope you know I still see the struggles behind",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S2",
+        "summary": "Sam admires Maya's grace and reassures her that the hidden struggle behind her effortless appearance is still seen.",
+        "emotional_jobs": ["recognition", "admiration", "reassurance"],
+        "suits": ["hard_day", "self_doubt", "loneliness"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "gentle", "tender"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S3",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "memory",
+      "text": "I still can't fathom how you pulled ff your graduation speech in spanish without ever speaking it. All of us were so shook by your accent aswell. That too presenting your work, in front of all those people. You're quite phenomenal sliuegflrshg",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S3",
+        "summary": "Sam expresses amazement and pride at Maya delivering her graduation speech in Spanish in front of a crowd.",
+        "emotional_jobs": ["pride", "admiration", "self_belief", "celebration"],
+        "suits": ["pre_event_nerves", "self_doubt", "after_success"],
+        "avoid_when": ["wants_space", "heartbreak"],
+        "tone": ["warm", "playful"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S4",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "Even though you won't show and people will think you've got this naturally, I know today will be very anxious for you. But were in the anxiety together. I see you. You got this",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S4",
+        "summary": "Reassurance before a big anxious day, letting Maya know Sam sees her nerves and is with her.",
+        "emotional_jobs": ["reassurance", "encouragement", "recognition"],
+        "suits": ["pre_event_nerves", "self_doubt"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "gentle", "direct"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S5",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "I hope you know you come across as very warm and friendly to everyone you meet. That's probably why everyone wants to be friends with you",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S5",
+        "summary": "Sam tells Maya she comes across as warm and friendly to everyone she meets.",
+        "emotional_jobs": ["admiration", "reassurance", "self_belief"],
+        "suits": ["self_doubt", "loneliness", "after_embarrassment"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "gentle"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S6",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "memory",
+      "text": "When we went out late at night before summer holidays one last time, once again you stood at my bus stop, waiting for my bus. Except some drunk dude was throwing slurs at me and it got unsafe. I wasn't really concerned about myself, but about you. So I asked you to go home several times. But like always, you didn't listen. You stood there for me and went off with me, even though it took you further away from your home. Friend of a lifetime",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S6",
+        "summary": "Memory of Maya staying with Sam at a bus stop during an unsafe late-night harassment incident to keep Sam safe.",
+        "emotional_jobs": ["gratitude", "admiration", "shared_memory"],
+        "suits": ["self_doubt", "hard_day"],
+        "avoid_when": ["light_mood", "wants_space", "loneliness"],
+        "tone": ["serious", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S7",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "You often tell me you want to go to grad school in another country. But ur always doubting if you're good enough, despite having crazy grades. I for one, haven't seen anyone blaze through quantum mechanics and electromagnetism in the whole program like you have. Where everyone was just happy with passing those you made it your mission to go way past that. I hope that speaks to you",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S7",
+        "summary": "Sam reminds Maya of her exceptional performance in quantum mechanics and electromagnetism when she doubts her grad school readiness.",
+        "emotional_jobs": ["self_belief", "pride", "encouragement", "recognition"],
+        "suits": ["self_doubt", "pre_event_nerves"],
+        "avoid_when": ["wants_space", "heartbreak"],
+        "tone": ["direct", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S8",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "memory",
+      "text": "It was my first month in uni, also right when I met you. It was incredibly cold, which I was not used to in a new country. After both of us studied together all day it was time to go home in the evening. I wasn't looking forward to it. Not only because being alone in a new country has its lonely moments, but also the freezing cold of evening and going home alone was agonizing. After getting out we reached my bus stop. You were supposed to goodbye and walk away. But you didn't. The stop said the bus was 10 mins away. You said is it okay if I stand here with you for a bit. You had a longer route to take than me. It was freezing cold and you should've gone as soon as you could. But you waited for my bus no matter how many times I said no. No matter what big grand goal I have in life, I will always remember how freezing yet warm those 10 minutes were",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S8",
+        "summary": "Deeply cherished memory of Maya waiting 10 freezing minutes at a bus stop so Sam wouldn't feel alone in a new country.",
+        "emotional_jobs": ["gratitude", "recognition", "comfort", "shared_memory"],
+        "suits": ["loneliness", "self_doubt", "hard_day"],
+        "avoid_when": ["wants_space", "anger_at_sender", "light_mood"],
+        "tone": ["tender", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S9",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "You always told me to look out for myself because I'm too giving to others. Today I did it. And im so glad you told me that. I'll tell you more soon",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S9",
+        "summary": "Sam thanks Maya for her advice about looking out for herself instead of overgiving.",
+        "emotional_jobs": ["gratitude", "comfort", "recognition"],
+        "suits": ["hard_day"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "gentle"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S10",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "No matter how today goes, remember we need to have a 12\"TKP (tikka masala chicken pizza) soon",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S10",
+        "summary": "Lighthearted inside joke about getting a 12-inch tikka masala chicken pizza together soon.",
+        "emotional_jobs": ["humor", "celebration", "shared_memory"],
+        "suits": ["light_mood", "after_success", "dull_day"],
+        "avoid_when": ["heartbreak", "after_embarrassment", "wants_space"],
+        "tone": ["playful", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S11",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "The last time we met before me leaving the country, you didn't know how much I was suffering mentally. You had no clue. But you kept sharing your things and somehow it made me feel needed. Before leaving you finally told me how it would be great if I shared some things with you as well. I know I nodded and said a very calm goodbye, but I cried my whole way back home",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S11",
+        "summary": "Heavy, vulnerable confession from Sam about suffering mentally before leaving the country and feeling needed by Maya.",
+        "emotional_jobs": ["gratitude", "shared_memory"],
+        "suits": ["loneliness"],
+        "avoid_when": ["dull_day", "light_mood", "pre_event_nerves", "after_success", "wants_space"],
+        "tone": ["serious", "tender"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S12",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "if ur mad at me id rather u just tell me than me guessing. i probably earned it tbh. come find me, ill bring pizza and listen first talk second",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S12",
+        "summary": "Sam invites Maya to talk things out over pizza and listen first if she is mad and wants to make up.",
+        "emotional_jobs": ["reconciliation", "patience"],
+        "suits": ["wants_to_reconcile"],
+        "avoid_when": ["wants_space", "light_mood"],
+        "tone": ["direct", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "S13",
+      "sender_id": "p_sam",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "if ur upset w me and need space then take all of it. no chasing no guilt. ill be here whenever, tomorrow or next month, doesnt matter",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "S13",
+        "summary": "Sam respects Maya's need for space without guilt or pressure if she is upset with Sam.",
+        "emotional_jobs": ["space_respect", "patience"],
+        "suits": ["wants_space"],
+        "avoid_when": ["wants_to_reconcile", "light_mood"],
+        "tone": ["gentle", "direct"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "J1",
+      "sender_id": "p_jordan",
+      "recipient_id": "p_maya",
+      "type": "event_note",
+      "text": "If ur reading this, it probably didn't feel great. But ive watched u lose your place mid-presentation and pick it back up while everyone else was still panicking for u. A freeze isnt a verdict. And im not gonna ask about it, just come over and eat something",
+      "media_path": null,
+      "caption": null,
+      "event_id": "ev_grad_interview",
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "J1",
+        "summary": "Jordan reassures Maya after a rough interview where she froze, reminding her a freeze isn't a verdict.",
+        "emotional_jobs": ["reassurance", "comfort"],
+        "suits": ["after_embarrassment", "hard_day", "self_doubt"],
+        "avoid_when": ["after_success", "wants_space", "anger_at_sender"],
+        "tone": ["warm", "gentle", "direct"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "J2",
+      "sender_id": "p_jordan",
+      "recipient_id": "p_maya",
+      "type": "event_note",
+      "text": "quiet rooms are not bad rooms. Interviewers do poker faces for a living. I know how many late nights you put into this, I was there for the cold-coffee ones. Whatever they showed, you did the work. Tell me the part you're proudest of",
+      "media_path": null,
+      "caption": null,
+      "event_id": "ev_grad_interview",
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "J2",
+        "summary": "Jordan validates Maya's hard work after an unreadable, quiet interview room.",
+        "emotional_jobs": ["recognition", "reassurance", "pride"],
+        "suits": ["self_doubt", "after_embarrassment"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "direct"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "J3",
+      "sender_id": "p_jordan",
+      "recipient_id": "p_maya",
+      "type": "event_note",
+      "text": "ok im already screaming. send me the best moment the second u can, no summaries, i want the real details. dinner's on me and im not taking no for an answer",
+      "media_path": null,
+      "caption": null,
+      "event_id": "ev_grad_interview",
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "J3",
+        "summary": "Excited celebration from Jordan after Maya nails her interview, offering dinner.",
+        "emotional_jobs": ["celebration", "pride"],
+        "suits": ["after_success", "light_mood"],
+        "avoid_when": ["after_embarrassment", "heartbreak", "wants_space", "anger_at_sender"],
+        "tone": ["playful", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "J4",
+      "sender_id": "p_jordan",
+      "recipient_id": "p_maya",
+      "type": "memory",
+      "text": "some days nothing happens and honestly thats underrated. u dont have to turn it into anything. remember that sunday we just watched the rain all day? still one of my fav days. boring days with u count",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "J4",
+        "summary": "Jordan comforts Maya on a flat, ordinary day with a cozy memory of watching the rain together.",
+        "emotional_jobs": ["comfort", "shared_memory"],
+        "suits": ["dull_day", "light_mood"],
+        "avoid_when": ["heartbreak", "wants_space", "anger_at_sender"],
+        "tone": ["gentle", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "J5",
+      "sender_id": "p_jordan",
+      "recipient_id": "p_maya",
+      "type": "voice",
+      "text": "No matter what happens, I will always love you.",
+      "media_path": "assets/audio/j5_jordan_voice.mp3",
+      "caption": "a short, warm spoken promise from someone who loves you.",
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "J5",
+        "summary": "A short, tender voice note from Jordan promising unconditional love no matter what happens.",
+        "emotional_jobs": ["unconditional_love", "comfort", "thinking_of_you"],
+        "suits": ["heartbreak", "loneliness"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["tender", "direct"],
+        "reveal_safe": true,
+        "media_text": "No matter what happens, I will always love you."
+      }
+    },
+    {
+      "id": "P1",
+      "sender_id": "p_priya",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "ur not behind ur just carrying like 3 peoples stuff and pretending its one. remember finals week when u kept our whole study group alive on snacks and spite?? same person. put the bag down for tonight",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "P1",
+        "summary": "Priya reassures Maya on an overwhelming day that she is carrying too much and deserves to rest tonight.",
+        "emotional_jobs": ["comfort", "reassurance", "recognition"],
+        "suits": ["hard_day", "self_doubt"],
+        "avoid_when": ["wants_space", "anger_at_sender"],
+        "tone": ["warm", "direct", "playful"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    },
+    {
+      "id": "P2",
+      "sender_id": "p_priya",
+      "recipient_id": "p_maya",
+      "type": "note",
+      "text": "ur phone voice sounds like a hostage negotiator and i think about it twice a week minimum. anyway ur allowed to be a mess. still the best dressed mess i know",
+      "media_path": null,
+      "caption": null,
+      "event_id": null,
+      "unlock_at": null,
+      "reveal_safe": true,
+      "index_card": {
+        "contribution_id": "P2",
+        "summary": "Priya jokes about Maya's hostage-negotiator phone voice and affectionately reminds her she's allowed to be a mess.",
+        "emotional_jobs": ["humor", "comfort"],
+        "suits": ["light_mood", "dull_day"],
+        "avoid_when": ["heartbreak", "wants_space", "hard_day"],
+        "tone": ["playful", "warm"],
+        "reveal_safe": true,
+        "media_text": null
+      }
+    }
+  ]
+}

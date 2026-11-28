@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "H3: Verify after spec task",
+      "description": "Runs verification after a spec task finishes. Update --component cNN per active component, or leave full verify.",
+      "trigger": "PostTaskExec",
+      "timeout": 120,
+      "enabled": true,
+      "action": {
+        "type": "command",
+        "command": "python scripts/verify.py"
+      }
+    }
+  ]
+}

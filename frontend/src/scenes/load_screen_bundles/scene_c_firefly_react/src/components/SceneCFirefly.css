@@ -1,0 +1,351 @@
+/* =========================================================
+   Scene C: The Firefly Burst — Scoped Production Styles
+   8-color CSS variable palettes (bright | warm | cool)
+   Animates transform, opacity, and stepped frames only.
+   ========================================================= */
+
+.sc-root {
+  --sc-font-pixel: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --sc-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Default Bright Palette */
+  --c-bg: #110d24;
+  --c-sky: #1a1538;
+  --c-hill: #261f4d;
+  --c-ground: #1c2438;
+  --c-vine: #3b6e5c;
+  --c-pumpkin: #ff9248;
+  --c-pumpkin-dark: #c95d28;
+  --c-firefly: #ffe97a;
+  --c-firefly-glow: #fff7bd;
+  --c-confetti-1: #ff7eb6;
+  --c-confetti-2: #72efdd;
+  --c-confetti-3: #ffe066;
+  --c-moon: #fff4bd;
+  --c-ghost: #fff8dc;
+  --c-ghost-shade: #d5c7ed;
+  --c-eye: #231c3d;
+  --c-blush: #ff8fb1;
+  --c-acc-1: #f26888;
+  --c-acc-2: #ffe066;
+
+  --speed-mult: 0.68;
+  --blink-dur: calc(1200ms * var(--speed-mult));
+  --bob-dur: calc(2200ms * var(--speed-mult));
+  --ghost-dur: calc(1500ms * var(--speed-mult));
+  --resolve-dur: 720ms;
+
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: var(--c-bg);
+  border-radius: 20px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.sc-root *,
+.sc-root *::before,
+.sc-root *::after {
+  box-sizing: border-box;
+}
+
+.sc-root[data-palette="bright"] {
+  --c-bg: #110d24;
+  --c-sky: #1a1538;
+  --c-hill: #261f4d;
+  --c-ground: #1c2438;
+  --c-vine: #3b6e5c;
+  --c-pumpkin: #ff9248;
+  --c-pumpkin-dark: #c95d28;
+  --c-firefly: #ffe97a;
+  --c-firefly-glow: #fff7bd;
+  --c-confetti-1: #ff7eb6;
+  --c-confetti-2: #72efdd;
+  --c-confetti-3: #ffe066;
+  --c-moon: #fff4bd;
+  --c-ghost: #fff8dc;
+  --c-ghost-shade: #d5c7ed;
+  --c-eye: #231c3d;
+  --c-blush: #ff8fb1;
+  --c-acc-1: #f26888;
+  --c-acc-2: #ffe066;
+}
+
+.sc-root[data-palette="warm"] {
+  --c-bg: #140e18;
+  --c-sky: #211626;
+  --c-hill: #302033;
+  --c-ground: #241b24;
+  --c-vine: #5c6b42;
+  --c-pumpkin: #e8833a;
+  --c-pumpkin-dark: #a64d1c;
+  --c-firefly: #ffd166;
+  --c-firefly-glow: #fff1c2;
+  --c-confetti-1: #f4845f;
+  --c-confetti-2: #ffd166;
+  --c-confetti-3: #f7b267;
+  --c-moon: #f7e4b2;
+  --c-ghost: #fff1c9;
+  --c-ghost-shade: #cbc0d9;
+  --c-eye: #2b2133;
+  --c-blush: #d98677;
+  --c-acc-1: #d9644a;
+  --c-acc-2: #f4c97a;
+}
+
+.sc-root[data-palette="cool"] {
+  --c-bg: #0b111e;
+  --c-sky: #121c33;
+  --c-hill: #1c2b4a;
+  --c-ground: #132236;
+  --c-vine: #387570;
+  --c-pumpkin: #e68c5c;
+  --c-pumpkin-dark: #a35736;
+  --c-firefly: #a8f5e0;
+  --c-firefly-glow: #e8fff9;
+  --c-confetti-1: #72efdd;
+  --c-confetti-2: #99c2ff;
+  --c-confetti-3: #ffe999;
+  --c-moon: #dcf0ff;
+  --c-ghost: #eef7ff;
+  --c-ghost-shade: #a5bbd6;
+  --c-eye: #1a2236;
+  --c-blush: #8c9ee0;
+  --c-acc-1: #5c7bd9;
+  --c-acc-2: #a5e6f5;
+}
+
+.sc-root[data-speed="slow"]   { --speed-mult: 1.35; }
+.sc-root[data-speed="normal"] { --speed-mult: 1.0; }
+.sc-root[data-speed="lively"] { --speed-mult: 0.68; }
+
+.sc-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+
+.sc-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+.sc-hitbox {
+  position: absolute;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  z-index: 8;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.sc-hitbox:focus-visible { outline: 2px solid var(--c-firefly); outline-offset: 2px; background: rgba(255, 233, 122, 0.08); }
+.sc-hitbox:disabled { pointer-events: none; cursor: default; }
+
+.sc-hb-ff   { width: 12%; height: 12%; border-radius: 50%; }
+.sc-hb-ff-0 { left: 16.5%; top: 24%; }
+.sc-hb-ff-1 { left: 34%;   top: 14%; }
+.sc-hb-ff-2 { left: 61.5%; top: 19%; }
+.sc-hb-ff-3 { left: 76.5%; top: 31.5%; }
+.sc-hb-ff-4 { left: 24%;   top: 46.5%; }
+.sc-hb-ff-5 { left: 69%;   top: 49%; }
+
+.sc-hb-pk-0 { left: 10%; top: 67%; width: 20%; height: 17%; }
+.sc-hb-pk-1 { left: 26%; top: 79%; width: 17%; height: 15%; }
+.sc-hb-pk-2 { left: 70%; top: 68%; width: 20%; height: 17%; }
+.sc-hb-acc  { left: 41%; top: 53%; width: 20%; height: 24%; }
+
+/* Background flying ghost (after 3 firefly taps) */
+.sc-fly-ghost { opacity: 0; transform: translate(-18px, 0px); pointer-events: none; }
+.sc-fly-ghost.sc-flying { animation: scGhostFly 2500ms linear forwards; }
+@keyframes scGhostFly {
+  0%   { transform: translate(-16px, 2px);  opacity: 0; }
+  8%   { transform: translate(-6px, 0px);   opacity: 0.88; }
+  25%  { transform: translate(16px, -3px);  opacity: 0.9; }
+  50%  { transform: translate(42px, 2px);   opacity: 0.9; }
+  75%  { transform: translate(68px, -2px);  opacity: 0.88; }
+  92%  { transform: translate(86px, 1px);   opacity: 0.8; }
+  100% { transform: translate(98px, 0px);   opacity: 0; }
+}
+.sc-fly-ghost.sc-cameo { animation: scGhostCameo 1400ms ease forwards; }
+@keyframes scGhostCameo {
+  0%, 100% { transform: translate(36px, 0px); opacity: 0; }
+  25%, 75% { transform: translate(36px, 0px); opacity: 0.85; }
+}
+
+/* Fireflies */
+.sc-ff { transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease; }
+.sc-ff.sc-popped { opacity: 0; pointer-events: none; }
+.sc-ff-float-0 { animation: scFloatA calc(2600ms * var(--speed-mult)) ease-in-out infinite; }
+.sc-ff-float-1 { animation: scFloatB calc(3100ms * var(--speed-mult)) ease-in-out infinite; }
+@keyframes scFloatA {
+  0%, 100% { transform: translate(0px, 0px); }
+  33%      { transform: translate(2px, -2px); }
+  66%      { transform: translate(-2px, -1px); }
+}
+@keyframes scFloatB {
+  0%, 100% { transform: translate(0px, 0px); }
+  50%      { transform: translate(-2px, -3px); }
+}
+
+.sc-ff-halo { animation: scBlink var(--blink-dur) steps(3, end) infinite; }
+@keyframes scBlink { 0% { opacity: 0.15; } 50% { opacity: 0.95; } 100% { opacity: 0.35; } }
+
+.sc-root[data-resolve="none"] .sc-ff-float-0,
+.sc-root[data-resolve="none"] .sc-ff-float-1,
+.sc-root[data-resolve="none"] .sc-ff-halo { animation: none !important; opacity: 0.72; }
+
+.sc-root[data-resolve="found"] .sc-ff { opacity: 1 !important; transition: transform 420ms cubic-bezier(0.32, 0, 0.2, 1); }
+.sc-root[data-resolve="found"] .sc-ff-0 { transform: translate(22px, 14px) scale(1.4); }
+.sc-root[data-resolve="found"] .sc-ff-1 { transform: translate(8px, 22px) scale(1.4); }
+.sc-root[data-resolve="found"] .sc-ff-2 { transform: translate(-14px, 18px) scale(1.4); }
+.sc-root[data-resolve="found"] .sc-ff-3 { transform: translate(-26px, 8px) scale(1.4); }
+.sc-root[data-resolve="found"] .sc-ff-4 { transform: translate(16px, -4px) scale(1.4); }
+.sc-root[data-resolve="found"] .sc-ff-5 { transform: translate(-20px, -6px) scale(1.4); }
+
+/* 3-frame confetti burst */
+.sc-confetti { opacity: 0; pointer-events: none; }
+.sc-confetti.sc-active { opacity: 1; }
+.sc-cf-0, .sc-cf-1, .sc-cf-2 { opacity: 0; }
+.sc-confetti.sc-active .sc-cf-0 { animation: scCf0 390ms steps(1, end) forwards; }
+.sc-confetti.sc-active .sc-cf-1 { animation: scCf1 390ms steps(1, end) forwards; }
+.sc-confetti.sc-active .sc-cf-2 { animation: scCf2 390ms steps(1, end) forwards; }
+@keyframes scCf0 { 0%, 33% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes scCf1 { 0%, 33% { opacity: 0; } 34%, 66% { opacity: 1; } 67%, 100% { opacity: 0; } }
+@keyframes scCf2 { 0%, 66% { opacity: 0; } 67%, 99% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Pumpkins */
+.sc-pk-bob-a { animation: scPkBob var(--bob-dur) steps(2, end) infinite; }
+.sc-pk-bob-b { animation: scPkBob calc(var(--bob-dur) * 1.18) steps(2, end) infinite; }
+@keyframes scPkBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+
+.sc-pk-wrap { transform-box: fill-box; transform-origin: center bottom; }
+.sc-pk-wrap.sc-popping { animation: scPkBounce 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+.sc-pk-wrap.sc-popping .sc-pk-face { fill: #ffffff; }
+@keyframes scPkBounce {
+  0%   { transform: translateY(0px) scale(1, 1); }
+  25%  { transform: translateY(1px) scale(1.16, 0.86); }
+  55%  { transform: translateY(-5px) scale(0.94, 1.12); }
+  80%  { transform: translateY(-1px) scale(1.04, 0.97); }
+  100% { transform: translateY(0px) scale(1, 1); }
+}
+
+/* Ghost */
+.sc-ghost-rig { transform-origin: 40px 62px; animation: scGhostIdle var(--ghost-dur) steps(2, end) infinite; }
+@keyframes scGhostIdle { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1px); } }
+
+.sc-root[data-cheering="true"] .sc-ghost-rig { animation: scGhostCheer 320ms steps(2, end) 2; }
+@keyframes scGhostCheer { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(-4px); } }
+
+.sc-root[data-patient="true"] .sc-ghost-rig { animation: scGhostPatient calc(2400ms * var(--speed-mult)) ease-in-out infinite; }
+@keyframes scGhostPatient { 0%, 100% { transform: translateY(0px) rotate(-2.5deg); } 50% { transform: translateY(-1.5px) rotate(2.5deg); } }
+
+.sc-acc { transition: transform 380ms cubic-bezier(0.25, 0.9, 0.4, 1.05); transform-origin: 40px 54px; }
+.sc-acc.sc-dropped-head { transform: translate(11px, 15px) rotate(24deg); }
+.sc-acc.sc-dropped-neck { transform: translate(11px, 6px) rotate(15deg); }
+.sc-acc.sc-dropped-cape { transform: translate(-11px, 6px) rotate(-18deg); }
+.sc-root[data-resolve="none"] .sc-hat-tip { transform: translate(2px, -1px) rotate(18deg); }
+
+/* Resolve layers */
+.sc-burst-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+.sc-burst-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe97a 42%, #ff9248 100%);
+  transform: scale(0.2);
+  opacity: 0;
+}
+.sc-root[data-resolve="found"] .sc-burst-layer { opacity: 1; }
+.sc-root[data-resolve="found"] .sc-burst-circle { animation: scBurst var(--resolve-dur) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes scBurst {
+  0%   { transform: scale(0.3); opacity: 0; }
+  40%  { transform: scale(3.5); opacity: 0.95; }
+  100% { transform: scale(26); opacity: 1; }
+}
+
+.sc-none-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: var(--c-bg);
+  opacity: 0;
+  transition: opacity var(--resolve-dur) ease;
+}
+.sc-root[data-resolve="none"] .sc-none-fade { opacity: 0.94; }
+
+/* Caption bar */
+.sc-caption-bar {
+  padding: 14px 18px 16px;
+  background: rgba(13, 10, 26, 0.84);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 64px;
+}
+.sc-caption { font-family: var(--sc-font-pixel); font-size: 0.94rem; color: #f4f0ff; letter-spacing: 0.02em; }
+.sc-hint { font-family: var(--sc-font-ui); font-size: 0.74rem; color: #a49bc4; }
+
+/* Resting / Timeout state */
+.sc-resting {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: linear-gradient(180deg, #19152b 0%, #110e1f 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px;
+  text-align: center;
+  font-family: var(--sc-font-ui);
+}
+.sc-resting-title { font-family: var(--sc-font-pixel); font-size: 0.96rem; color: #f4f0ff; margin: 0 0 8px; }
+.sc-resting-copy { font-size: 0.88rem; color: #a49bc4; line-height: 1.55; max-width: 280px; margin: 0 0 18px; }
+.sc-retry-btn {
+  font-family: var(--sc-font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid #ffe066;
+  background: #ffe066;
+  color: #19122b;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-root { --resolve-dur: 400ms; }
+  .sc-ff-float-0,
+  .sc-ff-float-1,
+  .sc-ff-halo,
+  .sc-pk-bob-a,
+  .sc-pk-bob-b,
+  .sc-ghost-rig { animation: none !important; }
+  .sc-burst-circle { animation: none !important; transform: scale(26); opacity: 0; transition: opacity 400ms ease; }
+  .sc-root[data-resolve="found"] .sc-burst-circle { opacity: 0.92; }
+}

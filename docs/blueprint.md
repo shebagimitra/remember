@@ -598,8 +598,8 @@ Polling (every few hundred ms) is the simplest transport; streaming is an option
 ├─ seed/                   seed.json
 ├─ powers/                 modular-build/, remember-harness/, remember-ui/, remember-eval/
 ├─ docs/                   build_guide.md, failure_map.md, handoff_state.md, kiro_log.md
-├─ scripts/                check_headers.py, check_assets.py, ...
-├─ Makefile  README.md  LICENSE  .env.example
+├─ scripts/                verify.py, check_headers.py, check_assets.py, ...
+├─ README.md  LICENSE  .env.example
 ```
 
 `harness/` holds `eligibility.py`, `enrichment.py`, `intent.py`, `filter.py`, `fit.py`, `none_messages.py`. **Eligibility signature:** `eligible(contributions, recipient_id, now, event_context) -> list`, rules: addressed to the recipient; unlocked as of `now`; reveal-safe; sender-allowed; event match.

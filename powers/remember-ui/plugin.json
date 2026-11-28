@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "remember-ui",
+  "version": "1.0.0",
+  "description": "UI patterns, UI SDK integration, and pre-built pixel-scene wiring for Remember's frontend (C15-C17).",
+  "author": { "name": "Remember Builder" },
+  "keywords": ["scene", "sprite", "chip", "reveal", "lantern", "UI", "frontend"]
+}

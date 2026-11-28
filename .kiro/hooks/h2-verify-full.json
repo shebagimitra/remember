@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "H2: Full verify on agent stop",
+      "description": "Runs full verification suite (lint, types, headers, secrets, unit, property, adversarial tests) when the agent finishes.",
+      "trigger": "Stop",
+      "timeout": 180,
+      "enabled": true,
+      "action": {
+        "type": "command",
+        "command": "python scripts/verify.py"
+      }
+    }
+  ]
+}

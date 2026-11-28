@@ -1,0 +1,107 @@
+{
+  "version": "1.0.0",
+  "budget_kb": {
+    "per_scene_max": 60,
+    "all_scenes_max": 250
+  },
+  "scenes": [
+    {
+      "id": "pumpkin",
+      "name": "The Pumpkin",
+      "mood": "playful",
+      "palettes": [
+        "bright",
+        "warm",
+        "cool"
+      ],
+      "speeds": [
+        "slow",
+        "normal",
+        "lively"
+      ],
+      "ghost_moods": [
+        "cheeky",
+        "sleepy",
+        "shy",
+        "cheerful"
+      ],
+      "accessories": [
+        "none",
+        "scarf",
+        "party_hat",
+        "bandage_cap",
+        "tiny_cape"
+      ],
+      "sprites": {
+        "table_bg": {
+          "file": "assets/scenes/pumpkin/table_bg.svg",
+          "frames": 1,
+          "palette_variants": [
+            "bright",
+            "warm",
+            "cool"
+          ]
+        },
+        "candle_flame": {
+          "file": "assets/scenes/pumpkin/candle_flame.svg",
+          "frames": 2,
+          "toggle_blow_out_smoke": true
+        },
+        "pumpkin_faces": {
+          "file": "assets/scenes/pumpkin/pumpkin_faces.svg",
+          "frames": 5,
+          "faces": [
+            "smile",
+            "grin",
+            "wink",
+            "shocked",
+            "tongue_out"
+          ]
+        },
+        "envelope": {
+          "file": "assets/scenes/pumpkin/envelope.svg",
+          "frames": 3,
+          "states": [
+            "closed",
+            "glowing",
+            "open"
+          ]
+        },
+        "ghost_base": {
+          "file": "assets/scenes/pumpkin/ghost_base.svg",
+          "idle_frames": 2,
+          "reaction_frames": 2,
+          "moods": [
+            "cheeky",
+            "sleepy",
+            "shy",
+            "cheerful"
+          ]
+        },
+        "accessories": {
+          "file": "assets/scenes/pumpkin/accessories.svg",
+          "items": [
+            "tiny_cape",
+            "scarf",
+            "party_hat",
+            "bandage_cap"
+          ]
+        }
+      },
+      "interactions": [
+        "tap_pumpkin_cycle_5_faces",
+        "tap_ghost_spin_and_hop",
+        "toggle_candle_smoke_and_room_light",
+        "tilt_wall_frame_spider"
+      ],
+      "captions": [
+        "Delivering a letter",
+        "Pumpkin on duty",
+        "Candle's lit",
+        "Hold that thought",
+        "Almost there",
+        "Just a sec"
+      ]
+    }
+  ]
+}

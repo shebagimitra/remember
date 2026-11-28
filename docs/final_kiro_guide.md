@@ -66,7 +66,7 @@ No calendar is prescribed here; you set the pace.
 - **Fixture:** fake-but-valid sample data for a contract; text starts with `FIXTURE:`.
 - **Component card:** a one-page description of one component (input, output, invariants, tests, fail check).
 - **Golden component:** the first component, built with extra care; later ones copy its structure.
-- **`make verify`:** one command chaining lint, types, secret scan, header check, and all tests.
+- **The verify command** (`python scripts/verify.py`): one command chaining lint, types, secret scan, header check, and all tests. It is a plain Python script that needs no extra installs, which is why it replaces a Makefile.
 - **Adversarial test:** a test written to deliberately break an important rule.
 - **Held-out cases:** tests the builder never sees (to catch cheating or special-casing).
 - **Trust layer:** the code that checks model output before anything reaches the user.
@@ -132,7 +132,7 @@ For each stage, paste the stage prompt, review the output against the "check bef
 |---|---|---|
 | **1. Build guide** | `docs/build_guide.md`: data contracts (with fixture specs and invariants), the component relay table, **component cards** (with tier and rigor), the failure localization map, the golden-component choice | Every component has tests including failure cases; each hard rule from the blueprint appears as an invariant somewhere; no component imports another |
 | **2. Steering** | The steering files in section 7.1 | Short; no feature lists; each line is a judgment call or a hard rule |
-| **3. Guardrails** | `Makefile`, lint, type, secret-scan, import-rule, and header-check configs and scripts | `make verify` runs on an empty skeleton; a deliberately bad file fails it |
+| **3. Guardrails** | `scripts/verify.py` (standard library only), plus lint, type, secret-scan, import-rule, and header-check configs and scripts | `python scripts/verify.py` runs on an empty skeleton; a deliberately bad file fails it |
 | **4. Agents** | The three agent files in section 7.3 | Permissions match the table; the verifier cannot write app code |
 | **5. Hooks** | The hook definitions in section 7.2 | Light vs. full split is clear; no hook rewrites files |
 | **6. Powers** | The four power folders in section 7.4 | Scripts do real work; skills are short; keywords are specific |
@@ -169,7 +169,7 @@ Mark inclusion modes and any front-matter keys as VERIFY.
 Stage 8. For each component card, write a spec prompt I can paste into Kiro's
 Spec mode: one paragraph stating the goal and tier, then the card's input,
 output, invariants, and tests verbatim, then "Use Requirements-First" or
-"Use Design-First", then "The last task must run `make verify` and show its
+"Use Design-First", then "The last task must run `python scripts/verify.py` and show its
 output." Do not generate the spec files themselves.
 ```
 
@@ -186,7 +186,7 @@ Tier = how strong a model the builder needs. Rigor = how much verification. Thes
 
 | ID | Component | Tier | Rigor | Notes |
 |---|---|---|---|---|
-| C0 | Guardrails (not a component): Makefile, lint, types, secret scan, import rules, header check, pre-commit | YOU / strong | Full | Built and proven first |
+| C0 | Guardrails (not a component): `scripts/verify.py`, lint, types, secret scan, import rules, header check, pre-commit | YOU / strong | Full | Built and proven first |
 | C1 | Contracts and fixtures (Pydantic models, vocabularies, error types) | Strong | Full | Everything depends on it |
 | C2 | **Eligibility** (pure function, `now` as a parameter) | Medium | Full | **Golden component**; property tests; mutation testing |
 | C3 | Config and shared wrappers (small config accessors, typed errors, logging, demo clock) | Medium | Standard | The only place env reads are allowed |
@@ -218,9 +218,9 @@ Inclusion-mode names and front-matter keys are **[VERIFY]** (the steering docs d
 | File | Mode | Must contain | Must NOT contain |
 |---|---|---|---|
 | `product.md` | always | What Remember is, in a few lines; the **hard rules**: (1) the sender's words are shown verbatim and come from the store by id, never from model output; (2) never reveal or imply how many notes exist; (3) the AI never writes or speaks as a sender; (4) the model proposes, code verifies (every model output is parsed into a contract; the chosen note id must be in the shortlist); (5) fail loudly with typed errors, never silently fall back; (6) private context is never shown; plus the demo decisions (no auth, per-visitor sandbox, the date passed as a parameter) | Feature lists, the demo script |
-| `tech.md` | always | The stack; the two commands (`make verify-fast`, `make verify`); the banned-things list (environment reads outside the config module, bare `except`, default paths, swallowed errors); "product models are called only through the model adapter" | Anything a linter can enforce, written as a rule only |
+| `tech.md` | always | The stack; the two commands (`python scripts/verify.py --fast`, `python scripts/verify.py`); the banned-things list (environment reads outside the config module, bare `except`, default paths, swallowed errors); "product models are called only through the model adapter" | Anything a linter can enforce, written as a rule only |
 | `structure.md` | always | The repo tree (section 8.1); the import rule (components import contracts and shared wrappers only, never each other); "follow the structure of C2" | Per-component detail |
-| `preamble.md` | always | The 10-line shared preamble adapted from the framework's Template E (scope, "done means `make verify` passes and you paste the output," 15-line report, stop and ask on missing facts) | More than about 10 lines |
+| `preamble.md` | always | The 10-line shared preamble adapted from the framework's Template E (scope, "done means `python scripts/verify.py` passes and you paste the output," 15-line report, stop and ask on missing facts) | More than about 10 lines |
 | `blueprint.md` | manual | A copy of the blueprint, loaded only when referenced | |
 | `failure_map.md` | manual | The failure localization table | |
 | `handoff_state.md` | manual | The framework's Template I handoff | |
@@ -236,10 +236,10 @@ Trigger names and the JSON layout are **[VERIFY]** on the hooks docs page. Hook 
 
 | Hook | When it fires | What it runs |
 |---|---|---|
-| **H1 light** | After the agent edits files under `backend/` or `frontend/` | `make verify-fast` (lint, types, header check, secret scan; seconds) |
-| **H2 full** | When the agent stops | `make verify` (everything, including tests and property tests) |
-| **H3 task** | After a spec task completes | The component's own tests, for example `make test C=c02` |
-| **H4 eval** | After the agent edits `backend/app/harness/**` or `backend/app/prompts/**` | `make eval-dev` (the dev set only, never held-out) |
+| **H1 light** | After the agent edits files under `backend/` or `frontend/` | `python scripts/verify.py --fast` (lint, types, header check, secret scan; seconds) |
+| **H2 full** | When the agent stops | `python scripts/verify.py` (everything, including tests and property tests) |
+| **H3 task** | After a spec task completes | The component's own tests, for example `python scripts/verify.py --component c02` |
+| **H4 eval** | After the agent edits `backend/app/harness/**` or `backend/app/prompts/**` | `python scripts/verify.py --eval-dev` (the dev set only, never held-out) |
 
 File-edit triggers fire on **agent** edits only, so the **git pre-commit hook** (secret scan, lint, header check) covers your own edits. They are two different mechanisms.
 
@@ -287,7 +287,7 @@ Candidate tools are **[VERIFY]** as current choices:
 | Tests | `pytest`, `hypothesis`, `tests/adversarial/` | `vitest` |
 | Mutation | `mutmut` on C2 and C6 only | none |
 
-Makefile targets: `verify-fast`, `verify`, `test`, `eval-dev`, `eval-heldout` (run by you or Crew, never by the builder), and `doctor` (is the app up, the build right, keys present, never printing them). Lint error messages must **name what to use instead** (for example, "read settings through the config accessor"). **Prove the guardrails work** by adding a deliberately bad file (hard-coded key, bare `except`, missing header) and confirming `make verify` fails.
+**The verify command** is `scripts/verify.py`, a standard-library Python script (no `make`, no extra installs; it works on Windows, Mac, and Linux). Options: `--fast` (lint, types, header check, secret scan), no option (everything, including tests and property tests), `--component cNN` (one component's tests), `--eval-dev` (the dev eval), `--eval-heldout` (run by you or Crew, never by the builder), and `--doctor` (is the app up, the build right, keys present, never printing them). Lint error messages must **name what to use instead** (for example, "read settings through the config accessor"). **Prove the guardrails work** by adding a deliberately bad file (hard-coded key, bare `except`, missing header) and confirming the verify command fails.
 
 ### 7.6 Evals and seed data
 
@@ -319,7 +319,7 @@ Makefile targets: `verify-fast`, `verify`, `test`, `eval-dev`, `eval-heldout` (r
 
 **Kiro-side protection:** deny the builder agent reads of `.env` (add it to the permission rules), let the secret scanner run as pre-commit, and rotate the key at once if it ever appears in a chat, export, or commit.
 
-**Prove it works (a C5 task):** `make doctor` checks that the key is present (never printing it), and a tiny ping script sends one short request to the model and prints only the model name and a success line. A provider rate-limit or auth failure is a **typed error**.
+**Prove it works (a C5 task):** `python scripts/verify.py --doctor` checks that the key is present (never printing it), and a tiny ping script sends one short request to the model and prints only the model name and a success line. A provider rate-limit or auth failure is a **typed error**.
 
 **Using Haiku instead:** same pattern with that provider's key and a second provider class in the adapter.
 
@@ -339,8 +339,8 @@ Makefile targets: `verify-fast`, `verify`, `test`, `eval-dev`, `eval-heldout` (r
 ├─ seed/             seed.json
 ├─ powers/           modular-build/, remember-harness/, remember-ui/, remember-eval/
 ├─ docs/
-├─ scripts/          check_headers.py, ...
-├─ Makefile  README.md  LICENSE
+├─ scripts/          verify.py, check_headers.py, check_assets.py, ...
+├─ README.md  LICENSE
 ```
 
 **Never add `.kiro/` or its subfolders to `.gitignore`** (the hackathon can disqualify a submission for it). Keep the license file visible in the repo's About section.
@@ -349,7 +349,7 @@ Makefile targets: `verify-fast`, `verify`, `test`, `eval-dev`, `eval-heldout` (r
 
 1. **Create the repo** (public GitHub, with an open-source license) and the folder skeleton.
 2. **Save the steering files** from Stage 2, then open the project in the Kiro IDE (`kiro .` from the project folder) and confirm steering is picked up in the panel.
-3. **Save and run the guardrails** from Stage 3. Prove `make verify` passes on the empty skeleton and fails on a deliberately bad file.
+3. **Save and run the guardrails** from Stage 3. Prove `python scripts/verify.py` passes on the empty skeleton and fails on a deliberately bad file.
 4. **Install the powers**: Powers panel, Add Custom Power, local folder, one at a time. Run the day-one activation test.
 5. **Create the agents** (files in `.kiro/agents/`) and check that each one's permissions behave: try to make the builder write to `tests/`; it must be refused.
 6. **Add the hooks** and test them: edit a file with the agent and watch `verify-fast` fire; let the agent stop and watch `verify` fire.
@@ -361,7 +361,7 @@ Makefile targets: `verify-fast`, `verify`, `test`, `eval-dev`, `eval-heldout` (r
 ## 9. Proving the setup before building
 
 The framework requires proof, not belief. Before any component:
-- `make verify` passes on the skeleton and fails on a bad file.
+- `python scripts/verify.py` passes on the skeleton and fails on a bad file.
 - The builder agent is refused when writing to `tests/**` and when reading `evals/heldout/**`.
 - A hook fires on an agent edit, and the pre-commit hook fires on your own commit.
 - A power activates on its keywords (or the fallback steering works).
@@ -375,8 +375,8 @@ Repeat per component, starting with **C2 (the golden component)**. Take a git sn
 
 1. **Tab A: spec (strong model).** Paste the component's spec prompt in Spec mode. Review `requirements.md` (each hard rule is an EARS line), then `design.md`, then `tasks.md`. Approve each gate. For Full-rigor components, enable the optional property-test tasks.
 2. **Tab B: test-writer.** Fresh tab, test-writer agent. It writes the self-tests, 5 adversarial cases, and property tests from the requirements, **not from code**. Commit them. They are now read-only for the builder.
-3. **Tab C: builder (ladder model).** Fresh tab, builder agent. Run the spec's tasks. Hooks run the light then full checks. The builder pastes the `make verify` output; that output, not its report, is the evidence.
-4. **You run it** (`make verify`, then inspect the files it wrote). Run on real data early: dry run, then live.
+3. **Tab C: builder (ladder model).** Fresh tab, builder agent. Run the spec's tasks. Hooks run the light then full checks. The builder pastes the `python scripts/verify.py` output; that output, not its report, is the evidence.
+4. **You run it** (`python scripts/verify.py`, then inspect the files it wrote). Run on real data early: dry run, then live.
 5. **Tab D: verifier (Full-rigor components, and C6 always).** Fresh tab, verifier agent, no builder report. It tries to break the invariants and reports only findings that come with a command and its output.
 6. **If something fails:** reproduce first; send a **scoped fix prompt**. If the builder fails twice, **stop, name the assumption both attempts shared, and escalate the model** rather than trying a third time.
 7. **Convert the failure into a permanent check** and add a row to `docs/failure_map.md`.
@@ -417,7 +417,7 @@ Create a spec for <ID and name>. Tier: <tier>. Rigor: <rigor>. Use
 Input: ... Output: ... Hands off to: ...
 Invariants: ... (each as a testable EARS requirement)
 Tests: ... (including failure cases and the adversarial cases)
-The final task must run `make verify` and show its output.
+The final task must run `python scripts/verify.py` and show its output.
 ```
 
 **test-writer prompt**
@@ -431,7 +431,7 @@ rule. Tests must fail for the right reason. Do not edit anything outside tests/.
 **builder prompt (short; the preamble supplies the rest)**
 ```
 Implement only the tasks listed in the current spec, in the files it names.
-Do not edit tests. Follow the structure of C2. When `make verify` passes, paste
+Do not edit tests. Follow the structure of C2. When `python scripts/verify.py` passes, paste
 its output, then report in at most 15 lines: files created, assumptions,
 anything not done, VERIFY items.
 ```
@@ -439,7 +439,7 @@ anything not done, VERIFY items.
 **verifier prompt**
 ```
 You have the contracts, the spec, and the tests. You do not have the builder's
-report. Run `make verify` and the adversarial tests, inspect the files the
+report. Run `python scripts/verify.py` and the adversarial tests, inspect the files the
 component wrote, and try to break each invariant. Report each finding with the
 exact command and its output. Skip style comments. "No findings" is valid.
 ```

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "remember-harness",
+  "version": "1.0.0",
+  "description": "Scaffolding, contract patterns, model-call rules, and hard invariants for Remember's backend harness.",
+  "author": { "name": "Remember Builder" },
+  "keywords": ["component", "contract", "harness", "eligibility", "intent", "fit", "trust"]
+}

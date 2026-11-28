@@ -1,0 +1,96 @@
+{
+  "version": "1.0.0",
+  "budget_kb": {
+    "per_scene_max": 60,
+    "all_scenes_max": 250
+  },
+  "scenes": [
+    {
+      "id": "fog",
+      "name": "The Fog",
+      "mood": "reassurance",
+      "palettes": [
+        "cool",
+        "warm",
+        "bright"
+      ],
+      "speeds": [
+        "slow",
+        "normal",
+        "lively"
+      ],
+      "ghost_moods": [
+        "shy",
+        "sleepy",
+        "cheerful",
+        "cheeky"
+      ],
+      "accessories": [
+        "none",
+        "scarf",
+        "party_hat",
+        "bandage_cap",
+        "tiny_cape"
+      ],
+      "sprites": {
+        "graveyard_bg": {
+          "file": "assets/scenes/fog/graveyard_bg.svg",
+          "frames": 1,
+          "palette_variants": [
+            "cool",
+            "warm",
+            "bright"
+          ]
+        },
+        "fog_layers": {
+          "file": "assets/scenes/fog/fog_layers.svg",
+          "layers": 2,
+          "scrolling": true
+        },
+        "props": {
+          "file": "assets/scenes/fog/props.svg",
+          "items": [
+            "flower",
+            "bat",
+            "pumpkin"
+          ]
+        },
+        "ghost_base": {
+          "file": "assets/scenes/fog/ghost_base.svg",
+          "idle_frames": 2,
+          "reaction_frames": 2,
+          "moods": [
+            "shy",
+            "sleepy",
+            "cheerful",
+            "cheeky"
+          ]
+        },
+        "accessories": {
+          "file": "assets/scenes/fog/accessories.svg",
+          "items": [
+            "scarf",
+            "party_hat",
+            "bandage_cap",
+            "tiny_cape"
+          ]
+        }
+      },
+      "interactions": [
+        "tap_or_drag_part_fog",
+        "cycle_moon_glow_sparkle",
+        "shoot_stars",
+        "erode_left_grave",
+        "drop_accessory"
+      ],
+      "captions": [
+        "Parting the fog",
+        "Easy does it",
+        "Nothing to rush",
+        "Clearing the path",
+        "Moonlight's coming",
+        "Almost there"
+      ]
+    }
+  ]
+}

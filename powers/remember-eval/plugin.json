@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "remember-eval",
+  "version": "1.0.0",
+  "description": "Evaluation scenarios, repeat reporting, held-out isolation, and adversarial triage for Remember (C18).",
+  "author": { "name": "Remember Builder" },
+  "keywords": ["eval", "scenario", "baseline", "held-out", "regression", "adversarial"]
+}

@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2 # VERIFY latest release tag before installing
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0 # VERIFY latest release tag before installing
+    hooks:
+      - id: ruff
+        args: [--fix]
+  - repo: local
+    hooks:
+      - id: check-headers
+        name: Check module headers
+        entry: python scripts/check_headers.py
+        language: system
+        types: [python]
+        pass_filenames: false

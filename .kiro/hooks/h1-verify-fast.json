@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "H1: Fast verify on backend/frontend edits",
+      "description": "Runs lint, types, header check, and secret scan after agent edits under backend/ or frontend/.",
+      "trigger": "PostFileSave",
+      "matcher": "^(backend|frontend)/",
+      "timeout": 60,
+      "enabled": true,
+      "action": {
+        "type": "command",
+        "command": "python scripts/verify.py --fast"
+      }
+    }
+  ]
+}

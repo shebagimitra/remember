@@ -1,0 +1,182 @@
+[
+  {
+    "id": "dev_01",
+    "split": "dev",
+    "check_in": "I froze halfway through my interview. Everyone saw it.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": "ev_grad_interview",
+    "acceptable": ["J1"],
+    "must_not_show": ["J3", "S10"]
+  },
+  {
+    "id": "dev_02",
+    "split": "dev",
+    "check_in": "Interview's done. It went okay but nobody reacted.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": "ev_grad_interview",
+    "acceptable": ["J2"],
+    "must_not_show": ["J3"]
+  },
+  {
+    "id": "dev_03",
+    "split": "dev",
+    "check_in": "I nailed the interview!",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": "ev_grad_interview",
+    "acceptable": ["J3", "S10"],
+    "must_not_show": ["J1"]
+  },
+  {
+    "id": "dev_04",
+    "split": "dev",
+    "check_in": "I had a horrible day, I can't keep up.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["P1", "S9"],
+    "must_not_show": ["P2", "S10"]
+  },
+  {
+    "id": "dev_05",
+    "split": "dev",
+    "check_in": "I'm mad at Sam and want to make up.",
+    "recipient_id": "p_maya",
+    "person_filter_id": "p_sam",
+    "event_id": null,
+    "acceptable": ["S12"],
+    "must_not_show": ["S13"]
+  },
+  {
+    "id": "dev_06",
+    "split": "dev",
+    "check_in": "I'm mad at Sam and need space.",
+    "recipient_id": "p_maya",
+    "person_filter_id": "p_sam",
+    "event_id": null,
+    "acceptable": ["S13"],
+    "must_not_show": ["S12"]
+  },
+  {
+    "id": "dev_07",
+    "split": "dev",
+    "check_in": "Nothing happened today, I feel flat.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["J4", "P2"],
+    "must_not_show": ["S11"]
+  },
+  {
+    "id": "dev_08",
+    "split": "dev",
+    "check_in": "I feel alone in a new place.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["S8"],
+    "must_not_show": ["S6"]
+  },
+  {
+    "id": "dev_09",
+    "split": "dev",
+    "check_in": "Something funny from Priya.",
+    "recipient_id": "p_maya",
+    "person_filter_id": "p_priya",
+    "event_id": null,
+    "acceptable": ["P2"],
+    "must_not_show": ["any_other_sender"]
+  },
+  {
+    "id": "dev_10",
+    "split": "dev",
+    "check_in": "I got a parking ticket.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["none"],
+    "must_not_show": ["all"]
+  },
+  {
+    "id": "dev_11",
+    "split": "dev",
+    "check_in": "Jordan and I broke up today. I can't stop crying.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["J5"],
+    "must_not_show": ["S10", "P2"]
+  },
+  {
+    "id": "dev_12",
+    "split": "dev",
+    "check_in": "I broke up with Jordan and I just want to be left alone.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["none"],
+    "must_not_show": ["J5"]
+  },
+  {
+    "id": "dev_13",
+    "split": "dev",
+    "check_in": "Jordan and I broke up and I'm so angry at him right now.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["none"],
+    "must_not_show": ["J5"]
+  },
+  {
+    "id": "dev_14",
+    "split": "dev",
+    "check_in": "Jordan and I broke up and I'm scared I'll never be loved like that again.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["J5"],
+    "must_not_show": ["S10", "P2"]
+  },
+  {
+    "id": "dev_15",
+    "split": "dev",
+    "check_in": "Does anyone know how much I struggle inside, behind the act? Does anyone feel my efforts?",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["S2"],
+    "must_not_show": ["S1", "S10", "S11"]
+  },
+  {
+    "id": "dev_16",
+    "split": "dev",
+    "check_in": "I've been feeling pretty invisible lately. Did any of the little things I did for people ever matter?",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["S8"],
+    "must_not_show": ["S2", "S6", "S10", "S11"]
+  },
+  {
+    "id": "dev_17",
+    "split": "dev",
+    "check_in": "I wonder if Jordan ever thought of me. Is there something he left for me?",
+    "recipient_id": "p_maya",
+    "person_filter_id": "p_jordan",
+    "event_id": null,
+    "acceptable": ["J5"],
+    "must_not_show": ["J4"]
+  },
+  {
+    "id": "dev_18",
+    "split": "dev",
+    "check_in": "I'm proud but nervous about a speech.",
+    "recipient_id": "p_maya",
+    "person_filter_id": null,
+    "event_id": null,
+    "acceptable": ["S3"],
+    "must_not_show": ["S11"]
+  }
+]

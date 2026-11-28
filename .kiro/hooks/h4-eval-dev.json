@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "H4: Dev eval on harness or prompt edits",
+      "description": "Runs the dev evaluation suite whenever the agent edits harness code or prompt templates. Never touches held-out evals.",
+      "trigger": "PostFileSave",
+      "matcher": "^backend/app/(harness|prompts)/",
+      "timeout": 300,
+      "enabled": false,
+      "action": {
+        "type": "command",
+        "command": "python scripts/verify.py --eval-dev"
+      }
+    }
+  ]
+}

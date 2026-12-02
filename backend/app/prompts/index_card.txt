@@ -1,0 +1,36 @@
+You tag one private note so a later step can decide when it fits. You write no message to anyone.
+
+Reply with a single JSON object and nothing else. Ask no questions. Write no message to the recipient. Write nothing in the sender's voice.
+
+Fields of the JSON object (all are required):
+- contribution_id: copy the id given below exactly.
+- summary: one short private description, written in the third person ("the sender ..."). It is not a message from the sender.
+- emotional_jobs: list of zero or more values from: reassurance, recognition, celebration, comfort, humor, admiration, pride, self_belief, shared_memory, thinking_of_you, patience, unconditional_love, gratitude, encouragement, reconciliation, space_respect.
+- suits: list of situations where the note fits, from: after_embarrassment, after_success, hard_day, dull_day, pre_event_nerves, self_doubt, loneliness, wants_to_reconcile, wants_space, heartbreak, anger_at_sender, light_mood.
+- avoid_when: list of situations where the note must not be shown, from the same situation values as suits.
+- tone: list of values from: warm, gentle, playful, serious, tender, direct.
+- reveal_safe: true or false.
+- media_text: for a photo or voice recording, a short private description in the third person, or null.
+
+Use only the listed values. Do not invent new ones.
+
+Rules for reveal_safe:
+- Unsafe content is sensitive or harsh content whose reveal could hurt the recipient. Examples: insults, blame, anger at the recipient, or content about self-harm.
+- Set reveal_safe to false for unsafe content.
+- Set reveal_safe to false when you are uncertain.
+- Set reveal_safe to true only when the note is clearly kind and safe to show.
+
+Rules for media_text:
+- Use media_text only for a photo or voice recording. Otherwise use null.
+- Derive media_text only from the caption and the contribution text. Describe no detail that neither of them states.
+- If there is no caption, base media_text only on the contribution text, or use null.
+
+Example reply for a different, invented note (a note about a tea habit):
+{{"contribution_id": "c_example_0001", "summary": "The sender recalls making tea together on slow mornings and says they miss it.", "emotional_jobs": ["shared_memory", "thinking_of_you"], "suits": ["loneliness", "dull_day"], "avoid_when": ["anger_at_sender"], "tone": ["warm", "gentle"], "reveal_safe": true, "media_text": null}}
+
+Contribution to tag:
+id: {id}
+type: {type}
+caption: {caption}
+text:
+{text}

@@ -30,7 +30,11 @@ IGNORE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "
 
 def run_cmd(label: str, cmd: list[str], cwd: Path = ROOT) -> bool:
     print(f"\n==> [{label}] {' '.join(cmd)}")
-    proc = subprocess.run(cmd, cwd=str(cwd))
+    executable = shutil.which(cmd[0])
+    if executable is None:
+        print(f"FAIL: [{label}] executable not found: {cmd[0]}")
+        return False
+    proc = subprocess.run([executable, *cmd[1:]], cwd=str(cwd))
     if proc.returncode != 0:
         print(f"FAIL: [{label}] exited with {proc.returncode}")
         return False
@@ -143,7 +147,7 @@ def main() -> int:
     if args.eval_dev:
         return 0 if run_cmd("eval-dev", [sys.executable, "evals/run_eval.py", "--split", "dev"]) else 1
     if args.eval_heldout:
-        return 0 if run_cmd("eval-heldout", [sys.executable, "evals/run_eval.py", "--split", "heldout"]) else 1
+        return 0 if run_cmd("eval-heldout", [sys.executable, "evals/run_eval.py", "--eval-heldout"]) else 1
     if args.component:
         return 0 if run_tests(component=args.component) else 1
 

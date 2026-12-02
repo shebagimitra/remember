@@ -1,7 +1,0 @@
-<svg viewBox="-8 -8 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-  <rect x="-4" y="-4" width="2" height="1" fill="var(--c-confetti-1, #ff7eb6)"/>
-  <rect x="3" y="-3" width="1" height="2" fill="var(--c-confetti-2, #72efdd)"/>
-  <rect x="-4" y="3" width="1" height="2" fill="var(--c-confetti-3, #ffe066)"/>
-  <rect x="3" y="3" width="2" height="1" fill="var(--c-confetti-1, #ff7eb6)"/>
-  <rect x="0" y="-5" width="1" height="1" fill="var(--c-firefly-glow, #fff7bd)"/>
-</svg>

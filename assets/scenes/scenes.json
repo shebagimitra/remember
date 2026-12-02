@@ -1,0 +1,96 @@
+{
+    "scenes":  [
+                   {
+                       "id":  "lantern",
+                       "palettes":  [
+                                        "warm",
+                                        "cool",
+                                        "bright"
+                                    ],
+                       "captions":  [
+                                        "Lighting the lantern",
+                                        "Warming up the room",
+                                        "Just a moment",
+                                        "Taking it slow",
+                                        "Settling in",
+                                        "Almost there"
+                                    ],
+                       "assets":  [
+                                      "lantern/room.svg",
+                                      "lantern/lantern_flame.svg",
+                                      "lantern/ghost_base.svg",
+                                      "lantern/accessories.svg"
+                                  ]
+                   },
+                   {
+                       "id":  "fog",
+                       "palettes":  [
+                                        "cool",
+                                        "warm",
+                                        "bright"
+                                    ],
+                       "captions":  [
+                                        "Parting the fog",
+                                        "Easy does it",
+                                        "Nothing to rush",
+                                        "Clearing the path",
+                                        "Moonlight\u0027s coming",
+                                        "Almost there"
+                                    ],
+                       "assets":  [
+                                      "fog/graveyard_bg.svg",
+                                      "fog/fog_layers.svg",
+                                      "fog/props.svg",
+                                      "fog/ghost_base.svg",
+                                      "fog/accessories.svg"
+                                  ]
+                   },
+                   {
+                       "id":  "firefly",
+                       "palettes":  [
+                                        "bright",
+                                        "warm",
+                                        "cool"
+                                    ],
+                       "captions":  [
+                                        "Gathering fireflies",
+                                        "Something to celebrate",
+                                        "Lighting up the patch",
+                                        "Pumpkins on parade",
+                                        "Almost there",
+                                        "One sec"
+                                    ],
+                       "assets":  [
+                                      "firefly/patch_bg.svg",
+                                      "firefly/fireflies.svg",
+                                      "firefly/confetti.svg",
+                                      "firefly/ghost_base.svg",
+                                      "firefly/accessories.svg"
+                                  ]
+                   },
+                   {
+                       "id":  "pumpkin",
+                       "palettes":  [
+                                        "bright",
+                                        "warm",
+                                        "cool"
+                                    ],
+                       "captions":  [
+                                        "Delivering a letter",
+                                        "Pumpkin on duty",
+                                        "Candle\u0027s lit",
+                                        "Hold that thought",
+                                        "Almost there",
+                                        "Just a sec"
+                                    ],
+                       "assets":  [
+                                      "pumpkin/table_bg.svg",
+                                      "pumpkin/candle_flame.svg",
+                                      "pumpkin/pumpkin_faces.svg",
+                                      "pumpkin/envelope.svg",
+                                      "pumpkin/ghost_base.svg",
+                                      "pumpkin/accessories.svg"
+                                  ]
+                   }
+               ]
+}

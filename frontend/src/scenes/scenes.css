@@ -1,0 +1,10 @@
+.scene-host {
+  position: relative;
+  width: 100%;
+}
+
+.scene-none,
+.scene-host .resting {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}

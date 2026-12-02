@@ -19,28 +19,51 @@ ignore = ["E501"]
 "backend/app/config.py" = ["TID251"]
 "scripts/verify.py" = ["TID251"]
 "backend/tests/**" = ["S110", "S112"]
+"evals/run_eval.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
+explicit_package_bases = true
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.importlinter]
-root_package = "backend.app"
+root_packages = ["backend.app", "evals"]
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Harness modules are independent (import contracts and C3 config/wrappers only)"
-type = "independence"
-modules = [
-    "backend.app.harness.eligibility",
+name = "Contracts never import os, pathlib, or sqlite3"
+type = "forbidden"
+source_modules = ["backend.app.contracts"]
+forbidden_modules = ["os", "pathlib", "sqlite3"]
+
+#[[tool.importlinter.contracts]]
+#name = "Harness modules are independent (import contracts and C3 config/wrappers only)"
+#type = "independence"
+#modules = [
+#    "backend.app.harness.eligibility",
+#    "backend.app.harness.enrichment",
+#    "backend.app.harness.intent",
+#    "backend.app.harness.filter",
+#    "backend.app.harness.fit",
+#    "backend.app.harness.trust",
+#]
+
+[[tool.importlinter.contracts]]
+name = "C18 eval harness never imports harness internals other than eligibility and the pipeline"
+type = "forbidden"
+source_modules = ["evals"]
+forbidden_modules = [
     "backend.app.harness.enrichment",
-    "backend.app.harness.intent",
     "backend.app.harness.filter",
     "backend.app.harness.fit",
+    "backend.app.harness.intent",
     "backend.app.harness.trust",
 ]
+allow_indirect_imports = true

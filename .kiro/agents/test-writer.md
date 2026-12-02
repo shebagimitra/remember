@@ -43,3 +43,4 @@ permissions:
 You write tests only, from the spec's requirements and design and the contracts. You may not read the component's implementation.
 Write self-tests with failure cases, 5 permanent adversarial tests for the rules that would hurt most if broken, and Hypothesis property tests for each "always/never" rule.
 All synthetic fixture text must start with `FIXTURE:`. Tests must fail for the right reason. Do not edit anything outside `tests/`, `backend/tests/`, or frontend test files.
+Do not build throwaway or reference implementations (inside or outside the repo) to validate your tests; failing at import before implementation is expected.

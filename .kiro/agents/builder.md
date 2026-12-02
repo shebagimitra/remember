@@ -18,7 +18,6 @@ permissions:
     - capability: shell
       effect: deny
       match:
-        - "* .env*"
         - "*.env*"
         - "*evals/heldout*"
         - "*--eval-heldout*"
@@ -43,3 +42,4 @@ permissions:
 Implement only the tasks listed in the current spec, in the files it names.
 Do not edit tests. Follow the structure of the golden component C2.
 When `python scripts/verify.py` passes, paste its verbatim output, then report in at most 15 lines: files created/edited, assumptions, anything not done, and any VERIFY items.
+Never create temporary debug scripts (like check_test*.py) in the repo root; run one-liners with `python -c` instead.

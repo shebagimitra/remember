@@ -1,0 +1,151 @@
+:root {
+  --bg: #1a1226;
+  --panel: #2a1d3d;
+  --ink: #f4e9d8;
+  --lantern: #ffb347;
+  --line: #4b3a66;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-monospace, "Courier New", monospace;
+}
+
+.shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.shell-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+
+.shell-bar h1 {
+  margin: 0;
+  color: var(--lantern);
+  font-size: 1.4rem;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.pane {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  padding: 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+textarea,
+select,
+input[type="range"] {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  background: #120b1c;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  font: inherit;
+}
+
+button {
+  background: var(--lantern);
+  color: #1a1226;
+  border: 2px solid #1a1226;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.chip {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--lantern);
+}
+
+.moon-dial {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.moon-dial label {
+  margin: 0;
+}
+
+.moon {
+  font-size: 1.6rem;
+}
+
+.resting {
+  border: 2px dashed var(--lantern);
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.waiting {
+  text-align: center;
+  padding: 1rem;
+}
+
+.ghost {
+  display: inline-block;
+  font-size: 2rem;
+  animation: float 2s ease-in-out infinite;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

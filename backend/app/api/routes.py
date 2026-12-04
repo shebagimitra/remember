@@ -54,7 +54,7 @@ from backend.app.harness.pipeline import start_checkin
 from .deps import ApiDependencies
 from .dwell import with_dwell
 from .errors import api_error, error_response, log_typed_error
-from .guards import require_session
+from .guards import require_poll_session, require_session
 from .media import MEDIA_URL_PREFIX
 from .registry import ApiRuntime
 from .schemas import (
@@ -74,6 +74,7 @@ COMPONENT: Final[str] = "C12"
 API_METHODS: Final[list[str]] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
 SessionId = Annotated[str, Depends(require_session)]
+PollSessionId = Annotated[str, Depends(require_poll_session)]
 SenderIdQuery = Annotated[Id, Query()]
 
 
@@ -121,7 +122,10 @@ def build_api_router(deps: ApiDependencies, runtime: ApiRuntime) -> APIRouter:
 
     async def enrich(session_id: str, contribution: Contribution) -> None:
         try:
-            card = await write_index_card(contribution, deps.client, deps.index_card_prompt)
+            # The stored False of a new note means "not indexed yet", not "blocked". The model value
+            # alone decides; C7 can still only lower it, and any failure persists nothing.
+            pending = Contribution.model_validate({**contribution.model_dump(), "reveal_safe": True})
+            card = await write_index_card(pending, deps.client, deps.index_card_prompt)
             async with sandbox(session_id) as repo:
                 repo.set_index_card(contribution.id, card)
         except AppError as err:
@@ -175,7 +179,7 @@ def build_api_router(deps: ApiDependencies, runtime: ApiRuntime) -> APIRouter:
         return JSONResponse(accepted.model_dump(mode="json"))
 
     @router.get("/checkins/{result_id}", response_model=CheckinPollResponse)
-    async def get_checkin(result_id: str, session_id: SessionId) -> CheckinPollResponse:
+    async def get_checkin(result_id: str, session_id: PollSessionId) -> CheckinPollResponse:
         entry = runtime.registry.get(session_id, result_id)
         if entry is None:
             raise api_error(

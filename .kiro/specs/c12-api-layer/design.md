@@ -40,7 +40,7 @@ These four invariants replace any earlier, weaker wording in this document.
 | Cleanup of expired sandboxes | `await asyncio.to_thread(manager.cleanup_expired, wall_now)` at session creation | Call it on the loop thread | `cleanup_expired` takes each session's C4 lock. A session mid-check-in holds that lock while suspended, so a call on the loop thread would block the loop. A worker thread blocks harmlessly until the lock is free. |
 | Wall clock versus demo clock | Sandbox lifecycle calls (`create`, `open`, `reset`, `cleanup_expired`) get `wall_clock()`. Product logic and `add_contribution(now=)` get `repo.get_clock().now`. | Use the demo clock for `last_seen` | `last_seen` and the TTL compare instants, so they must advance in real time. If a visitor fast-forwards the demo clock a year, the sandbox must not look expired. |
 | Where "now" is read | The sandbox is opened with `wall_clock()`, then `repo.get_clock().now` is the `now` for C11 and C4 writes | Pass the wall clock to C11 | Hard rule: `now` always comes from the demo clock. |
-| Rate limit scope | A sliding window per session (`per_session_rate` requests per `rate_window_s`) on every `/api/*` request that has a valid, existing session | Count only model endpoints | One simple rule that also protects reads. `POST /api/session` has no session yet and is not limited. Unknown ids are rejected before the limiter, so garbage ids create no limiter state. |
+| Rate limit scope | A sliding window per session (`per_session_rate` requests per `rate_window_s`) on every `/api/*` request that has a valid, existing session, except `GET /api/checkins/{result_id}`. The poll has its own window of `per_session_rate * POLL_BUDGET_FACTOR` (10) requests per `rate_window_s`, so polling never consumes the main budget. | Count only model endpoints; one shared bucket for every route (the earlier rule) | One simple rule that also protects reads, but the frontend polls every 500 ms for the whole minimum dwell (2 s to the C5 timeout), which drained a 20-per-minute shared bucket after two check-ins and returned 429 on the poll. Polls stay limited, in their own bucket. `POST /api/session` has no session yet and is not limited. Unknown ids are rejected before either limiter, so garbage ids create no limiter state. |
 | Daily cap unit | One unit per model call a request may start: text check-in 2 (intent, fit), chip check-in 1 (fit), contribution 1 (index card), interview step 1. Acquired all-or-nothing after the body validates. | One unit per request | `DAILY_CALL_CAP` exists to bound provider spend, and a text check-in makes two calls. |
 | Rate-limit and cap status codes | Rate limit: 429 with `ErrorCode.RATE_LIMIT_EXCEEDED`, `retryable=True`, `Retry-After`. Daily cap: 503 with `ErrorCode.DAILY_CAP_EXCEEDED`, `retryable=False`. Both bodies are the resting `ErrorPayload`. | A new response shape | Invariant: the user sees the resting message and the server never crashes. |
 | Error envelope | One `ErrorPayload` JSON shape for every non-2xx `/api` and `/media` response, including FastAPI's own 404, 405, and 422 | FastAPI default `{"detail": ...}` | The default 422 body echoes the submitted input, which can contain private check-in text. One envelope also makes the "no leak" tests simple. |
@@ -438,7 +438,11 @@ END
 ALGORITHM enrich(session_id, contribution)
 BEGIN
   TRY
-    card <- AWAIT write_index_card(contribution, client, index_card_prompt)   // no lock held
+    // The stored reveal_safe=False of a new note means "not indexed yet", not "blocked". C7 computes
+    // model AND contribution, so the task passes a copy with reveal_safe=True; the model value alone
+    // decides, and C7 can still only lower it.
+    pending <- copy of contribution with reveal_safe=True
+    card <- AWAIT write_index_card(pending, client, index_card_prompt)   // no lock held
     ASYNC WITH gate.lock(session_id)
       WITH manager.open(session_id, wall_clock()) AS repo
         repo.set_index_card(contribution.id, card)

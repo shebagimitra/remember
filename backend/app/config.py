@@ -2,7 +2,8 @@
 Purpose: The single module that reads environment variables. Exposes one accessor per concern, each returning a frozen config object.
 Input: An optional Mapping (env) or None for the live process environment; an optional Path to an env file.
 Output: A frozen config model (ModelConfig, LimitConfig, or DbConfig), or a read-only Mapping from snapshot_env.
-Called by: C12 startup (snapshot_env, all accessors), C4 (get_db_config), C5 (get_model_config).
+Called by: C12 startup (snapshot_env, all accessors), C4 (get_db_config), C5 (get_model_config,
+    get_model_fallback_name).
 Calls: backend.app.contracts.errors (AppError), backend.app.contracts._base (ContractModel, Label),
     backend.app.error_helpers (config_missing_error, validation_error), backend.app.devlog (register_secret),
     pydantic, python-dotenv, Python standard library only.
@@ -29,6 +30,7 @@ from backend.app.error_helpers import config_missing_error, validation_error
 COMPONENT: Final[str] = "C3"
 
 MODEL_ENV_KEYS: Final[tuple[str, ...]] = ("MODEL_PROVIDER", "MODEL_NAME", "MODEL_API_KEY")
+_FALLBACK_ENV_KEY: Final[str] = "MODEL_FALLBACK_NAME"  # optional, so not part of MODEL_ENV_KEYS
 LIMIT_ENV_KEYS: Final[tuple[str, ...]] = ("DEMO_MODE", "DAILY_CALL_CAP", "PER_SESSION_RATE")
 DB_ENV_KEYS: Final[tuple[str, ...]] = ("SANDBOX_TTL_HOURS",)
 
@@ -193,6 +195,31 @@ def get_model_config(env: Mapping[str, str] | None = None) -> ModelConfig:
     name = _raw(source, "MODEL_NAME", "get_model_config")
     api_key = _raw(source, "MODEL_API_KEY", "get_model_config")
     return ModelConfig(provider=provider, name=name, api_key=SecretStr(api_key))
+
+
+def get_model_fallback_name(env: Mapping[str, str] | None = None) -> str | None:
+    """Read the optional MODEL_FALLBACK_NAME: the model used for the retry after a timeout or 5xx.
+
+    IN: env (Mapping[str, str] | None). None means use the live process environment.
+    OUT: the fallback model name, or None when the variable is absent or blank.
+    FAILS-WITH:
+        - step=get_model_fallback_name, code=VALIDATION_ERROR: env is not a Mapping or None, or
+          the value is not a string or contains a NUL character.
+    """
+    step = "get_model_fallback_name"
+    source = _resolve_env(env, step)
+    value = source.get(_FALLBACK_ENV_KEY)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise validation_error(COMPONENT, step, f"{_FALLBACK_ENV_KEY} must be a string")
+    if value.strip() == "":
+        return None
+    if "\x00" in value:
+        raise validation_error(
+            COMPONENT, step, f"{_FALLBACK_ENV_KEY} must not contain a NUL character"
+        )
+    return value.strip()
 
 
 def get_limit_config(env: Mapping[str, str] | None = None) -> LimitConfig:

@@ -27,6 +27,7 @@ from .limits import DailyCallCap, SlidingWindowLimiter
 
 __all__ = [
     "COMPONENT",
+    "POLL_BUDGET_FACTOR",
     "SHUTDOWN_GRACE_S",
     "ApiRuntime",
     "ResultEntry",
@@ -38,6 +39,7 @@ __all__ = [
 
 COMPONENT: Final[str] = "C12"
 SHUTDOWN_GRACE_S: Final[float] = 5.0
+POLL_BUDGET_FACTOR: Final[int] = 10
 
 
 @dataclass
@@ -167,6 +169,7 @@ class ApiRuntime:
     """The mutable runtime objects of one app: limits, locks, registry, and task sets."""
 
     limiter: SlidingWindowLimiter
+    poll_limiter: SlidingWindowLimiter
     cap: DailyCallCap
     gate: SessionGate
     registry: ResultRegistry
@@ -183,6 +186,9 @@ def build_runtime(deps: ApiDependencies) -> ApiRuntime:
     settings = deps.settings
     return ApiRuntime(
         limiter=SlidingWindowLimiter(settings.limits.per_session_rate, settings.rate_window_s),
+        poll_limiter=SlidingWindowLimiter(
+            settings.limits.per_session_rate * POLL_BUDGET_FACTOR, settings.rate_window_s
+        ),
         cap=DailyCallCap(settings.limits.daily_call_cap, deps.wall_clock),
         gate=SessionGate(),
         registry=ResultRegistry(settings.max_results_per_session),

@@ -136,7 +136,7 @@ export function SenderPane({ client, sender, people, relationships }: Props) {
                 void advance(event.target.value, "skip", null);
               }}
             >
-              <option value="">Chooseâ€¦</option>
+              <option value="">Choose...</option>
               {others.map((person) => (
                 <option key={person.id} value={person.id}>
                   {person.name}

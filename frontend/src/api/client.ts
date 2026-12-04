@@ -59,9 +59,13 @@ export function createHttpClient(
   fetchImpl: FetchLike = (...args) => fetch(...args),
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = sessionStorage,
 ): ApiClient {
-  async function send(method: string, path: string, body?: unknown): Promise<unknown> {
+  async function send(
+    method: string,
+    path: string,
+    body?: unknown,
+    sessionId: string | null = null,
+  ): Promise<unknown> {
     const headers: Record<string, string> = {};
-    const sessionId = storage.getItem(SESSION_STORAGE_KEY);
     if (sessionId !== null) headers[SESSION_HEADER] = sessionId;
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
@@ -82,21 +86,43 @@ export function createHttpClient(
     }
   }
 
-  async function createSession(): Promise<void> {
-    const body = await send("POST", "/api/session");
-    if (!isRecord(body) || typeof body.session_id !== "string") throw new ApiError(0);
-    storage.setItem(SESSION_STORAGE_KEY, body.session_id);
+  // One session creation at a time: concurrent callers share it, so no request is ever sent
+  // while the stored id is being replaced, and no second sandbox is created.
+  let pendingSession: Promise<void> | null = null;
+
+  function createSession(): Promise<void> {
+    if (pendingSession === null) {
+      pendingSession = (async () => {
+        const body = await send("POST", "/api/session");
+        if (!isRecord(body) || typeof body.session_id !== "string") throw new ApiError(0);
+        storage.setItem(SESSION_STORAGE_KEY, body.session_id);
+      })().finally(() => {
+        pendingSession = null;
+      });
+    }
+    return pendingSession;
+  }
+
+  async function currentSessionId(): Promise<string> {
+    let sessionId = storage.getItem(SESSION_STORAGE_KEY);
+    if (sessionId === null) {
+      await createSession();
+      sessionId = storage.getItem(SESSION_STORAGE_KEY);
+    }
+    if (sessionId === null) throw new ApiError(0);
+    return sessionId;
   }
 
   async function guarded(method: string, path: string, body?: unknown): Promise<unknown> {
+    const used = await currentSessionId();
     try {
-      return await send(method, path, body);
+      return await send(method, path, body, used);
     } catch (error) {
       if (error instanceof ApiError && error.code === "SANDBOX_NOT_FOUND") {
-        // The sandbox expired or never existed: start a fresh one once, then retry the call.
-        storage.removeItem(SESSION_STORAGE_KEY);
-        await createSession();
-        return send(method, path, body);
+        // The sandbox expired or never existed: start a fresh one once (unless another request
+        // already replaced this id), then retry the call with the current id.
+        if (storage.getItem(SESSION_STORAGE_KEY) === used) await createSession();
+        return send(method, path, body, await currentSessionId());
       }
       throw error;
     }

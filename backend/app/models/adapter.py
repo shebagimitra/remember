@@ -9,8 +9,8 @@ Called by: C7, C8, C10, C13, C18 through ModelClient; C12 for aclose(); develope
     `python -m backend.app.models.adapter --doctor`.
 Calls: backend.app.contracts (AppError, ErrorCode, ContractModel, Id, Text, Label),
     backend.app.config (ModelConfig, get_model_config, snapshot_env), backend.app.devlog
-    (get_logger, redact_text), backend.app.error_helpers, google.genai and anthropic (imported
-    lazily inside the two transports only).
+    (get_logger, redact_text), backend.app.error_helpers, google.genai, anthropic and httpx
+    (imported lazily inside the three transports only).
 If it breaks check: .kiro/specs/c5-model-adapter/design.md (error mapping table, properties 1 to 10).
     Errors and logs must never carry the key, the prompt, or the raw reply.
 """
@@ -41,9 +41,18 @@ from backend.app.error_helpers import config_missing_error, validation_error
 
 COMPONENT: Final[str] = "C5"
 MAX_ATTEMPTS: Final[int] = 2
-DEFAULT_TIMEOUT_S: Final[float] = 5.0
+DEFAULT_TIMEOUT_S: Final[float] = 5.75
 DEFAULT_RETRY_DELAY_S: Final[float] = 0.25
 ANTHROPIC_MAX_TOKENS: Final[int] = 1024
+GEMMA4_PREFIX: Final[str] = "gemma-4-"
+GEMMA4_MARKER: Final[str] = "gemma-4"
+OPENROUTER_URL: Final[str] = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_REFERER: Final[str] = "http://localhost:8080"
+OPENROUTER_TITLE: Final[str] = "Remember"
+OPENROUTER_RETRYABLE_STATUSES: Final[frozenset[int]] = frozenset({408, 429, 500, 502, 503, 504})
+FALLBACK_CODES: Final[frozenset[ErrorCode]] = frozenset(
+    {ErrorCode.MODEL_TIMEOUT, ErrorCode.MODEL_PROVIDER_ERROR, ErrorCode.MODEL_INVALID_OUTPUT}
+)
 DOCTOR_TASK: Final[str] = "doctor_ping"
 DOCTOR_PROMPT: Final[str] = (
     "Reply with only a JSON object that matches this schema: "
@@ -130,6 +139,14 @@ class GeminiTransport:
         self._api_error: type[Exception] = errors.APIError
         self._client: Any = genai.Client(api_key=api_key)
         self._model = model
+        # Gemma 4 thinks by default, which adds hidden thought tokens to every call. Ask for the
+        # minimum. Other models get no config, so their behavior is unchanged.
+        self._config: Any = None
+        if model.startswith(GEMMA4_PREFIX):
+            types = _import_sdk("google.genai.types")
+            self._config = types.GenerateContentConfig(
+                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MINIMAL)
+            )
 
     async def complete(self, *, prompt: str, timeout_s: float) -> str:
         """Send one prompt and return the reply text.
@@ -138,9 +155,10 @@ class GeminiTransport:
         OUT: non-empty reply text.
         FAILS-WITH: TransportFailure with the kind for the HTTP status; SERVER on an empty reply.
         """
+        extra: dict[str, Any] = {} if self._config is None else {"config": self._config}
         try:
             response = await self._client.aio.models.generate_content(
-                model=self._model, contents=prompt
+                model=self._model, contents=prompt, **extra
             )
         except self._api_error as exc:
             code = getattr(exc, "code", None)
@@ -211,9 +229,85 @@ class AnthropicTransport:
         await _maybe_close(self._client)
 
 
-SUPPORTED_PROVIDERS: Final[Mapping[str, type[GeminiTransport] | type[AnthropicTransport]]] = {
+class OpenRouterTransport:
+    """Transport for OpenRouter's chat completions endpoint through httpx, non-streaming.
+
+    IN: api_key (str), model (str).
+    OUT: a ProviderTransport.
+    FAILS-WITH: AppError(C5, resolve_provider, CONFIG_MISSING) if httpx is not installed.
+    """
+
+    def __init__(self, *, api_key: str, model: str) -> None:
+        self._httpx = _import_sdk("httpx")
+        self._client: Any = self._httpx.AsyncClient()
+        self._model = model
+        self._headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": OPENROUTER_REFERER,
+            "X-OpenRouter-Title": OPENROUTER_TITLE,
+        }
+
+    def _body(self, prompt: str) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "model": self._model,
+            "messages": [{"role": "user", "content": prompt}],
+            # Every C5 prompt asks for one JSON object. JSON mode plus response healing makes
+            # OpenRouter return bare JSON, and require_parameters routes only to hosts that
+            # honor response_format. C5 still parses the reply once against the contract.
+            "response_format": {"type": "json_object"},
+            "plugins": [{"id": "response-healing"}],
+            "provider": {"require_parameters": True},
+        }
+        if GEMMA4_MARKER in self._model:
+            # Gemma 4 thinks by default, which adds hidden thought tokens to every call.
+            body["reasoning"] = {"effort": "none"}
+        return body
+
+    async def complete(self, *, prompt: str, timeout_s: float) -> str:
+        """Send one prompt and return the reply text.
+
+        IN: prompt (str), timeout_s (float, applied to the HTTP request).
+        OUT: non-empty text from choices[0].message.content.
+        FAILS-WITH: TransportFailure. TIMEOUT on an httpx timeout; SERVER on a network error, on
+            HTTP 408/429/5xx, and on an empty or malformed reply; REJECTED on other HTTP errors.
+        """
+        httpx = self._httpx
+        try:
+            response = await self._client.post(
+                OPENROUTER_URL, headers=self._headers, json=self._body(prompt), timeout=timeout_s
+            )
+        except httpx.TimeoutException:
+            raise TransportFailure(kind=FailureKind.TIMEOUT) from None
+        except httpx.TransportError:
+            raise TransportFailure(kind=FailureKind.SERVER) from None
+        status = response.status_code
+        if status in OPENROUTER_RETRYABLE_STATUSES or status >= 500:
+            raise TransportFailure(kind=FailureKind.SERVER, status=status)
+        if status >= 400:
+            raise TransportFailure(kind=FailureKind.REJECTED, status=status)
+        try:
+            payload = response.json()
+        except ValueError:
+            raise TransportFailure(kind=FailureKind.SERVER, status=status) from None
+        choices = payload.get("choices") if isinstance(payload, dict) else None
+        first = choices[0] if isinstance(choices, list) and choices else None
+        message = first.get("message") if isinstance(first, dict) else None
+        text = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            raise TransportFailure(kind=FailureKind.SERVER, status=status)
+        return text
+
+    async def aclose(self) -> None:
+        await _maybe_close(self._client)
+
+
+SUPPORTED_PROVIDERS: Final[
+    Mapping[str, type[GeminiTransport] | type[AnthropicTransport] | type[OpenRouterTransport]]
+] = {
     "google": GeminiTransport,
     "anthropic": AnthropicTransport,
+    "openrouter": OpenRouterTransport,
 }
 
 
@@ -332,9 +426,21 @@ class ModelAdapter:
         logger: logging.Logger,
         timeout_s: float,
         retry_delay_s: float,
+        fallback_transport: ProviderTransport | None = None,
+        fallback_model: str | None = None,
+        model: str | None = None,
     ) -> None:
         _validate_timeouts(timeout_s, retry_delay_s)
+        if (fallback_transport is None) != (fallback_model is None):
+            raise validation_error(
+                COMPONENT,
+                "validate_fallback",
+                "fallback_transport and fallback_model must be given together",
+            )
         self._transport = transport
+        self._fallback_transport = fallback_transport
+        self._fallback_model = fallback_model
+        self._model = model
         self._logger = logger
         self._timeout_s = timeout_s
         self._retry_delay_s = retry_delay_s
@@ -352,15 +458,15 @@ class ModelAdapter:
         _validate_arguments(task, prompt, response_model)
         prompt_sha12 = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
         attempt = 0
+        transport = self._transport
+        model = self._model
         while True:
             attempt += 1
             started = time.monotonic()
             err: AppError
             try:
                 async with asyncio.timeout(self._timeout_s):
-                    text = await self._transport.complete(
-                        prompt=prompt, timeout_s=self._timeout_s
-                    )
+                    text = await transport.complete(prompt=prompt, timeout_s=self._timeout_s)
                 result = response_model.model_validate_json(text)
             except TimeoutError:
                 err = _error(
@@ -374,20 +480,49 @@ class ModelAdapter:
             except ValidationError as exc:
                 err = _parse_error(exc, task, attempt)
             else:
-                self._log(task, attempt, "ok", started, prompt_sha12)
+                self._log(task, attempt, "ok", started, prompt_sha12, model)
                 return result
-            self._log(task, attempt, err.code.value, started, prompt_sha12)
+            self._log(task, attempt, err.code.value, started, prompt_sha12, model)
             if not err.retryable or attempt >= MAX_ATTEMPTS:
                 raise err
+            if (
+                err.code in FALLBACK_CODES
+                and self._fallback_transport is not None
+                and transport is not self._fallback_transport
+            ):
+                # The primary model is slow, overloaded or answered off-contract: spend the retry
+                # on the fallback model.
+                transport = self._fallback_transport
+                model = self._fallback_model
+                self._logger.info(
+                    "model_fallback",
+                    extra={
+                        "fields": {
+                            "task": task,
+                            "attempt": attempt + 1,
+                            "after": err.code.value,
+                            "fallback_model": self._fallback_model,
+                        }
+                    },
+                )
             await asyncio.sleep(self._retry_delay_s)
 
-    def _log(self, task: str, attempt: int, outcome: str, started: float, prompt_sha12: str) -> None:
+    def _log(
+        self,
+        task: str,
+        attempt: int,
+        outcome: str,
+        started: float,
+        prompt_sha12: str,
+        model: str | None,
+    ) -> None:
         self._logger.info(
             "model_call",
             extra={
                 "fields": {
                     "task": task,
                     "attempt": attempt,
+                    "model": model,
                     "outcome": outcome,
                     "latency_ms": int((time.monotonic() - started) * 1000),
                     "prompt_sha12": prompt_sha12,
@@ -396,7 +531,11 @@ class ModelAdapter:
         )
 
     async def aclose(self) -> None:
-        await self._transport.aclose()
+        try:
+            await self._transport.aclose()
+        finally:
+            if self._fallback_transport is not None:
+                await self._fallback_transport.aclose()
 
 
 def create_model_client(
@@ -405,12 +544,17 @@ def create_model_client(
     transport: ProviderTransport | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
     retry_delay_s: float = DEFAULT_RETRY_DELAY_S,
+    fallback_name: str | None = None,
+    fallback_transport: ProviderTransport | None = None,
 ) -> ModelAdapter:
     """Build a ModelAdapter from a C3 ModelConfig.
 
-    IN: config (ModelConfig), optional transport (test seam), timeout_s, retry_delay_s.
-    OUT: a ModelAdapter. The real transport receives config.api_key's value and nothing from the
-        process environment.
+    IN: config (ModelConfig), optional transport and fallback_transport (test seams), timeout_s,
+        retry_delay_s, fallback_name (the C3 MODEL_FALLBACK_NAME value, or None for no fallback).
+    OUT: a ModelAdapter. The real transports receive config.api_key's value and nothing from the
+        process environment. With a fallback, the second attempt after a MODEL_TIMEOUT,
+        MODEL_PROVIDER_ERROR or MODEL_INVALID_OUTPUT runs on the fallback model of the same
+        provider.
     FAILS-WITH: AppError(C5, validate_config, VALIDATION_ERROR) if config is not a ModelConfig;
         validate_timeouts (VALIDATION_ERROR) on bad timeouts; resolve_provider (CONFIG_MISSING)
         for an unsupported provider or a missing SDK.
@@ -418,6 +562,8 @@ def create_model_client(
     if not isinstance(config, ModelConfig):
         raise validation_error(COMPONENT, "validate_config", "config must be a ModelConfig")
     _validate_timeouts(timeout_s, retry_delay_s)
+    if fallback_name is not None and fallback_name == config.name:
+        fallback_name = None  # retrying the same congested model is what the fallback avoids
     if transport is None:
         transport_cls = SUPPORTED_PROVIDERS.get(config.provider)
         if transport_cls is None:
@@ -425,11 +571,24 @@ def create_model_client(
                 COMPONENT, "resolve_provider", "model provider is not supported"
             )
         transport = transport_cls(api_key=config.api_key.get_secret_value(), model=config.name)
+        if fallback_name is not None and fallback_transport is None:
+            fallback_transport = transport_cls(
+                api_key=config.api_key.get_secret_value(), model=fallback_name
+            )
+    elif fallback_name is not None and fallback_transport is None:
+        raise validation_error(
+            COMPONENT,
+            "validate_fallback",
+            "fallback_name with an injected transport needs a fallback_transport",
+        )
     return ModelAdapter(
         transport=transport,
         logger=get_logger(COMPONENT),
         timeout_s=timeout_s,
         retry_delay_s=retry_delay_s,
+        fallback_transport=fallback_transport,
+        fallback_model=fallback_name if fallback_transport is not None else None,
+        model=config.name,
     )
 
 

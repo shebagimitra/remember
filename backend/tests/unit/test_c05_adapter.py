@@ -13,21 +13,31 @@ If it breaks check: `.kiro/specs/c5-model-adapter/design.md` (error mapping tabl
 # ruff: noqa: I001  (import order of backend.app.models flips once C5 exists; keep lint stable)
 from __future__ import annotations
 
+import json
+import logging
 import math
 import re
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 
 from backend.app.contracts.errors import RESTING_MESSAGE, AppError
 from backend.app.contracts.vocab import ErrorCode
 from backend.app.models.adapter import (
+    DEFAULT_RETRY_DELAY_S,
+    DEFAULT_TIMEOUT_S,
+    SUPPORTED_PROVIDERS,
     AnthropicTransport,
     DoctorReport,
     FailureKind,
     GeminiTransport,
+    ModelAdapter,
+    OpenRouterTransport,
     TransportFailure,
     create_model_client,
     doctor_ping,
@@ -44,6 +54,7 @@ from backend.tests.c05_helpers import (
     VALID,
     Reply,
     FakeTransport,
+    ListHandler,
     failure,
     install_fake_anthropic,
     install_fake_genai,
@@ -285,3 +296,245 @@ def test_no_provider_sdk_imports_outside_adapter() -> None:
 def test_adapter_module_has_no_environment_reads() -> None:
     src = (ROOT / "backend" / "app" / "models" / "adapter.py").read_text(encoding="utf-8")
     assert not re.search(r"os\.environ|os\.getenv|getenv\(|environ\[", src)
+
+
+# --- Gemma 4 thinking config and MODEL_FALLBACK_NAME retry routing ---------------------------------
+
+
+def _fallback_adapter(
+    primary: list[Any], fallback: list[Any], *, timeout_s: float = 1.0, retry_delay_s: float = 0.0
+) -> tuple[ModelAdapter, FakeTransport, FakeTransport, ListHandler]:
+    first, second, handler = FakeTransport(primary), FakeTransport(fallback), ListHandler()
+    logger = logging.getLogger(f"FIXTURE.c05.fallback.{id(first)}")
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    logger.addHandler(handler)
+    adapter = ModelAdapter(
+        transport=first,
+        logger=logger,
+        timeout_s=timeout_s,
+        retry_delay_s=retry_delay_s,
+        fallback_transport=second,
+        fallback_model="FIXTURE-fallback",
+        model="FIXTURE-model",
+    )
+    return adapter, first, second, handler
+
+
+async def _generate(adapter: ModelAdapter) -> Reply:
+    return await adapter.generate(task="unit_task", prompt=PROMPT, response_model=Reply)
+
+
+@pytest.mark.parametrize("first", [TIMEOUT, SERVER, HANG, "not json"])
+async def test_fallback_model_takes_the_retry_after_timeout_provider_error_or_invalid_output(
+    first: Any,
+) -> None:
+    adapter, primary, fallback, handler = _fallback_adapter([first], [VALID], timeout_s=0.05)
+    assert await _generate(adapter) == Reply.model_validate_json(VALID)
+    assert (primary.calls, fallback.calls) == (1, 1)
+    assert "FIXTURE-fallback" in handler.text and "model_fallback" in handler.text
+
+
+async def test_each_attempt_logs_the_model_it_used() -> None:
+    adapter, _, _, handler = _fallback_adapter([SERVER], [VALID])
+    await _generate(adapter)
+    calls = [line for line in handler.lines if line.startswith("model_call")]
+    assert len(calls) == 2
+    assert "'model': 'FIXTURE-model'" in calls[0] and "'outcome': 'MODEL_PROVIDER_ERROR'" in calls[0]
+    assert "'model': 'FIXTURE-fallback'" in calls[1] and "'outcome': 'ok'" in calls[1]
+
+
+async def test_invalid_output_logs_its_outcome_on_the_primary_and_succeeds_on_the_fallback() -> None:
+    adapter, _, _, handler = _fallback_adapter(["not json"], [VALID])
+    await _generate(adapter)
+    calls = [line for line in handler.lines if line.startswith("model_call")]
+    assert len(calls) == 2
+    assert "'model': 'FIXTURE-model'" in calls[0] and "'outcome': 'MODEL_INVALID_OUTPUT'" in calls[0]
+    assert "'model': 'FIXTURE-fallback'" in calls[1] and "'outcome': 'ok'" in calls[1]
+
+
+async def test_invalid_output_on_both_models_raises_invalid_output_after_two_calls() -> None:
+    adapter, primary, fallback, _ = _fallback_adapter(["not json"], ["not json"])
+    with pytest.raises(AppError) as exc:
+        await _generate(adapter)
+    _shape(exc.value, ErrorCode.MODEL_INVALID_OUTPUT, "parse_output", True)
+    assert (primary.calls, fallback.calls) == (1, 1)
+
+
+async def test_rate_limit_still_retries_the_primary_model() -> None:
+    adapter, primary, fallback, _ = _fallback_adapter([RATE, VALID], [])
+    assert await _generate(adapter) == Reply.model_validate_json(VALID)
+    assert (primary.calls, fallback.calls) == (2, 0)
+
+
+async def test_rejected_request_is_not_retried_on_the_fallback() -> None:
+    adapter, primary, fallback, _ = _fallback_adapter([REJECTED], [VALID])
+    with pytest.raises(AppError) as exc:
+        await _generate(adapter)
+    _shape(exc.value, ErrorCode.MODEL_PROVIDER_ERROR, "call_provider", False)
+    assert (primary.calls, fallback.calls) == (1, 0)
+
+
+async def test_fallback_failure_is_raised_after_two_calls_in_total() -> None:
+    adapter, primary, fallback, _ = _fallback_adapter([SERVER], [TIMEOUT])
+    with pytest.raises(AppError) as exc:
+        await _generate(adapter)
+    _shape(exc.value, ErrorCode.MODEL_TIMEOUT, "call_provider", True)
+    assert (primary.calls, fallback.calls) == (1, 1)
+
+
+async def test_fallback_worst_case_stays_inside_the_twelve_second_ceiling() -> None:
+    adapter, _, _, _ = _fallback_adapter([HANG], [HANG], timeout_s=0.2, retry_delay_s=0.05)
+    started = time.monotonic()
+    with pytest.raises(AppError):
+        await _generate(adapter)
+    assert time.monotonic() - started < 2 * 0.2 + 0.05 + 0.25
+    assert 2 * DEFAULT_TIMEOUT_S + DEFAULT_RETRY_DELAY_S < 12.0
+
+
+def test_fallback_transport_and_model_must_come_together() -> None:
+    with pytest.raises(AppError) as exc:
+        ModelAdapter(
+            transport=FakeTransport([]),
+            logger=logging.getLogger("FIXTURE.c05.pair"),
+            timeout_s=1.0,
+            retry_delay_s=0.0,
+            fallback_transport=FakeTransport([]),
+        )
+    assert (exc.value.code, exc.value.step) == (ErrorCode.VALIDATION_ERROR, "validate_fallback")
+
+
+async def test_aclose_closes_both_transports() -> None:
+    adapter, primary, fallback, _ = _fallback_adapter([], [])
+    await adapter.aclose()
+    assert primary.closed and fallback.closed
+
+
+def test_factory_builds_the_fallback_on_the_same_provider_with_the_same_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[tuple[str, str]] = []
+
+    class Recorder:
+        def __init__(self, *, api_key: str, model: str) -> None:
+            built.append((api_key, model))
+
+        async def complete(self, *, prompt: str, timeout_s: float) -> str:
+            return VALID
+
+        async def aclose(self) -> None: ...
+
+    monkeypatch.setitem(SUPPORTED_PROVIDERS, "FIXTURE-recorder", Recorder)  # type: ignore[arg-type]
+    create_model_client(make_config(provider="FIXTURE-recorder"), fallback_name="FIXTURE-fallback")
+    assert built == [(KEY, "FIXTURE-model"), (KEY, "FIXTURE-fallback")]
+
+
+def test_factory_ignores_a_fallback_equal_to_the_primary(monkeypatch: pytest.MonkeyPatch) -> None:
+    box = install_fake_genai(monkeypatch)
+    adapter = create_model_client(make_config(provider="google"), fallback_name="FIXTURE-model")
+    assert adapter._fallback_transport is None  # noqa: SLF001
+    assert box["api_key"] == KEY
+
+
+def test_factory_without_a_fallback_has_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    install_fake_genai(monkeypatch)
+    assert create_model_client(make_config(provider="google"))._fallback_transport is None  # noqa: SLF001
+
+
+def test_factory_rejects_a_fallback_name_with_an_injected_transport_only() -> None:
+    with pytest.raises(AppError) as exc:
+        create_model_client(
+            make_config(), transport=FakeTransport([]), fallback_name="FIXTURE-fallback"
+        )
+    assert (exc.value.code, exc.value.step) == (ErrorCode.VALIDATION_ERROR, "validate_fallback")
+
+
+class _RecordingModels:
+    def __init__(self) -> None:
+        self.kwargs: dict[str, Any] = {}
+
+    async def generate_content(self, **kwargs: Any) -> Any:
+        self.kwargs = kwargs
+        return SimpleNamespace(text=VALID)
+
+
+async def _gemini_call_kwargs(model: str) -> dict[str, Any]:
+    transport = GeminiTransport(api_key=KEY, model=model)
+    models = _RecordingModels()
+    transport._client = SimpleNamespace(aio=SimpleNamespace(models=models))  # noqa: SLF001
+    await transport.complete(prompt=PROMPT, timeout_s=1.0)
+    return models.kwargs
+
+
+async def test_gemma4_gets_minimal_thinking_and_other_models_get_no_config() -> None:
+    from google.genai import types
+
+    gemma = await _gemini_call_kwargs("gemma-4-26b-a4b-it")
+    config = gemma["config"]
+    assert isinstance(config, types.GenerateContentConfig)
+    assert config.thinking_config is not None
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
+    assert config.temperature is None
+    assert "config" not in await _gemini_call_kwargs("gemini-3.5-flash-lite")
+    assert "config" not in await _gemini_call_kwargs("FIXTURE-model")
+
+
+# --- OpenRouter request body ------------------------------------------------------------------------
+
+_OPENROUTER_REPLY = {"choices": [{"message": {"content": VALID}}]}
+
+
+async def _openrouter_request(
+    monkeypatch: pytest.MonkeyPatch, model: str
+) -> tuple[httpx.Request, dict[str, Any]]:
+    """Run one OpenRouterTransport.complete() with httpx.AsyncClient.send stubbed; return the request."""
+    sent: list[httpx.Request] = []
+
+    async def fake_send(self: httpx.AsyncClient, request: httpx.Request, **_: Any) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json=_OPENROUTER_REPLY, request=request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", fake_send)
+    transport = OpenRouterTransport(api_key=KEY, model=model)
+    try:
+        assert await transport.complete(prompt=PROMPT, timeout_s=1.0) == VALID
+    finally:
+        await transport.aclose()
+    assert len(sent) == 1
+    return sent[0], json.loads(sent[0].content)
+
+
+async def test_openrouter_gemma4_body_carries_json_mode_healing_provider_and_reasoning_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request, body = await _openrouter_request(monkeypatch, "google/gemma-4-26b-a4b-it")
+    assert request.method == "POST"
+    assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
+    assert body == {
+        "model": "google/gemma-4-26b-a4b-it",
+        "messages": [{"role": "user", "content": PROMPT}],
+        "response_format": {"type": "json_object"},
+        "plugins": [{"id": "response-healing"}],
+        "provider": {"require_parameters": True},
+        "reasoning": {"effort": "none"},
+    }
+
+
+@pytest.mark.parametrize("model", ["FIXTURE-model", "anthropic/claude-haiku"])
+async def test_openrouter_non_gemma4_body_keeps_json_mode_but_has_no_reasoning(
+    monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    _, body = await _openrouter_request(monkeypatch, model)
+    assert body["response_format"] == {"type": "json_object"}
+    assert body["plugins"] == [{"id": "response-healing"}]
+    assert body["provider"] == {"require_parameters": True}
+    assert "reasoning" not in body
+    assert body["model"] == model
+
+
+async def test_openrouter_sends_the_key_only_in_the_authorization_header(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request, _ = await _openrouter_request(monkeypatch, "google/gemma-4-26b-a4b-it")
+    assert request.headers["Authorization"] == f"Bearer {KEY}"
+    assert KEY not in request.content.decode("utf-8")

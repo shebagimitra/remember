@@ -1,4 +1,4 @@
-﻿"""C3 unit tests: source rules that only source inspection can prove.
+"""C3 unit tests: source rules that only source inspection can prove.
 
 Purpose: Prove with read-only AST scans that only `config.py` touches the environment, no C3 module
     reads a system clock, imports stay inside the allow-list without cycles, errors are never
@@ -28,7 +28,7 @@ CONTRACTS = "backend.app.contracts"
 ENV_NAMES = {"environ", "getenv", "environb"}
 CONFIG_PUBLIC = {
     "COMPONENT", "MODEL_ENV_KEYS", "LIMIT_ENV_KEYS", "DB_ENV_KEYS", "ModelConfig", "LimitConfig",
-    "DbConfig", "PositiveInt", "snapshot_env", "get_model_config", "get_limit_config", "get_db_config",
+    "DbConfig", "PositiveInt", "snapshot_env", "get_model_config", "get_model_fallback_name", "get_limit_config", "get_db_config",
 }  # fmt: skip
 HEADER_FIELDS = ["Purpose", "Input", "Output", "Called by", "Calls", "If it breaks check"]
 BANNED_CLOCK_CALLS = (

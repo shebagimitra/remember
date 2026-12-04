@@ -64,7 +64,13 @@ from backend.app.api.middleware import (
 )
 from backend.app.api.registry import SHUTDOWN_GRACE_S, build_runtime
 from backend.app.api.routes import API_METHODS, api_fallback, build_api_router
-from backend.app.config import get_db_config, get_limit_config, get_model_config, snapshot_env
+from backend.app.config import (
+    get_db_config,
+    get_limit_config,
+    get_model_config,
+    get_model_fallback_name,
+    snapshot_env,
+)
 from backend.app.contracts.errors import AppError
 from backend.app.contracts.interactions import (
     DailyPromptCard,
@@ -321,7 +327,14 @@ def build_dependencies(root: Path, env_file: Path | None = None) -> ApiDependenc
         fit_prompt=load_fit_prompt(prompts / "fit_decide.txt"),
     )
     index_card_prompt = load_index_card_prompt(prompts / "index_card.txt")
-    client = create_model_client(model_config, timeout_s=MODEL_TIMEOUT_S)
+    fallback_name = get_model_fallback_name(env)
+    client = (
+        create_model_client(model_config, timeout_s=MODEL_TIMEOUT_S)
+        if fallback_name is None
+        else create_model_client(
+            model_config, timeout_s=MODEL_TIMEOUT_S, fallback_name=fallback_name
+        )
+    )
 
     sender_flow: SenderFlow = DemoSenderFlow()
     return ApiDependencies(

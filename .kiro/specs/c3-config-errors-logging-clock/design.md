@@ -1,4 +1,4 @@
-# Design Document: C3 Config, Typed Errors, Logging & Demo Clock
+﻿# Design Document: C3 Config, Typed Errors, Logging & Demo Clock
 
 ## Overview
 
@@ -237,6 +237,8 @@ def advance_clock(state: ClockState, delta: timedelta) -> ClockState: ...
 | `MODEL_PROVIDER` | `get_model_config` | `ModelConfig.provider: str` | Non-blank, no NUL. Allowed provider names are C5's decision. |
 | `MODEL_NAME` | `get_model_config` | `ModelConfig.name: str` | Non-blank, no NUL. |
 | `MODEL_API_KEY` | `get_model_config` | `ModelConfig.api_key: SecretStr` | Non-blank, no NUL. Registered as a secret. Used verbatim, never stripped. |
+| `MODEL_FALLBACK_NAME` (optional) | `get_model_fallback_name(env) -> str \| None` | `str \| None` | Absent or blank gives `None`. Otherwise stripped, no NUL, else `VALIDATION_ERROR` at step `get_model_fallback_name`. Not part of `MODEL_ENV_KEYS`, so `ModelConfig` and existing configs are unchanged. C5 retries on this model after a timeout or provider error. |
+| `MODEL_FALLBACK_NAME` (optional) | `get_model_fallback_name` | `str | None` | Absent or blank gives `None`. Otherwise stripped, no NUL, else `VALIDATION_ERROR` at step `get_model_fallback_name`. Not part of `MODEL_ENV_KEYS`, so `ModelConfig` and existing configs are unchanged. C5 retries on this model after a timeout or provider error. |
 | `DEMO_MODE` | `get_limit_config` | `LimitConfig.demo_mode: bool` | Exactly `true` or `false` (lower case). |
 | `DAILY_CALL_CAP` | `get_limit_config` | `LimitConfig.daily_call_cap: int` | 1 to 9 ASCII digits `[0-9]`, value at least 1. |
 | `PER_SESSION_RATE` | `get_limit_config` | `LimitConfig.per_session_rate: int` | Same as `DAILY_CALL_CAP`. |
@@ -686,6 +688,6 @@ Accessors do a handful of dictionary lookups and a regex match. The redaction pa
 2. **Import-linter coverage.** The harness independence contract is commented out, so the C3 import rules are enforced by `test_c03_source_rules.py`. Enabling a contract is a C0 change.
 3. **Initial `now`.** `seed/seed.json` has no clock value, and C3 provides no default. C14 or C4 must supply the first `ClockState`.
 4. **Database paths.** `seed.db` and the sandbox directory are not environment variables. C4 or C14 must receive them explicitly from the composition root. Adding variables would change `.env.example`.
-5. **Provider allow-list.** `get_model_config` accepts any non-blank `MODEL_PROVIDER`. C5 rejects unknown providers.
+5. **Provider allow-list.** `get_model_config` accepts any non-blank `MODEL_PROVIDER`. C5 rejects unknown providers. C5 supports `google`, `anthropic` and `openrouter`, so selecting OpenRouter needs no C3 change: `MODEL_PROVIDER=openrouter`, `MODEL_NAME`, optional `MODEL_FALLBACK_NAME` and `MODEL_API_KEY` already pass `get_model_config` and `get_model_fallback_name` unchanged.
 6. **C2 inline check.** C2 still validates `now` inline. Moving it to `require_aware_now` is a separate, scoped change to a golden component and is not part of C3.
 7. **`verify.py --doctor`** parses `.env` with its own code (C0). C3 does not change it.

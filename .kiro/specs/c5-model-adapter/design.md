@@ -2,7 +2,7 @@
 
 ## Overview
 
-C5 is the only module that talks to a product-model SDK (`google-genai` for Gemma 4, `anthropic` for Claude Haiku). It exposes one async method, `ModelClient.generate(task, prompt, response_model)`, that sends a prompt, parses the reply once into a caller-supplied Pydantic contract, and returns the validated instance. Any failure becomes an `AppError` with component `C5` and a step that names where it failed. There is no fallback value, no default scene and no fake `none` decision (hard rule 5).
+C5 is the only module that talks to a product-model SDK (`google-genai` for Gemma 4, `anthropic` for Claude Haiku, and `httpx` for OpenRouter). It exposes one async method, `ModelClient.generate(task, prompt, response_model)`, that sends a prompt, parses the reply once into a caller-supplied Pydantic contract, and returns the validated instance. Any failure becomes an `AppError` with component `C5` and a step that names where it failed. There is no fallback value, no default scene and no fake `none` decision (hard rule 5).
 
 The API key arrives only as the `SecretStr` inside the C3 `ModelConfig`. C5 reads no environment variable. Each call makes at most 2 attempts (1 retry) with a per-attempt timeout. Timeouts, HTTP 429, 5xx and connection errors, invalid JSON and schema mismatches are retried once. Authentication and bad-request errors are not retried. When the retry also fails, the last failure is raised.
 
@@ -17,9 +17,11 @@ Tier MEDIUM, rigor STANDARD. The build guide section is `docs/build_guide.md` "C
 | Provider seam | `ProviderTransport` protocol, one class per SDK | One class with `if provider ==` branches | Swappable, and tests inject a fake without patching SDKs |
 | Where SDK errors are classified | Inside each transport, into `TransportFailure(kind)` | Adapter catches SDK exception types | The adapter stays SDK-free and unit-testable, and only transports import SDKs |
 | Parsing | `response_model.model_validate_json(text)` exactly once, no repair, no code-fence stripping | Lenient extraction of JSON from prose | Harness rule "parse once at the boundary". Malformed output is a loud error |
-| Native JSON mode | Not used. The prompt carries the schema (harness prompt rule) | Provider JSON mode or schema parameters | Behaves the same for both providers. Gemma support for JSON mode is unconfirmed (VERIFY 1) |
+| Native JSON mode | The prompt always carries the schema (harness prompt rule). `GeminiTransport` and `AnthropicTransport` send no JSON mode. `OpenRouterTransport` also sends `response_format: {"type": "json_object"}`, `plugins: [{"id": "response-healing"}]` and `provider: {"require_parameters": true}` | Same prompt-only request on OpenRouter | OpenRouter hosts of Gemma 4 can wrap JSON in Markdown fences, which C5 rejects. JSON mode plus response healing makes OpenRouter return bare JSON, and `require_parameters` routes only to hosts that honor `response_format`. C5 parsing is unchanged (VERIFY 1) |
 | Timeout enforcement | `asyncio.timeout` in the adapter, plus the SDK's own timeout where one exists | SDK timeout only | One timeout behaviour for every provider and every fake |
 | Retry scope | All transient classes plus invalid output, once | Retry only transport errors | Matches "malformed JSON retry-then-fail" in the build guide |
+| Gemma 4 thinking | `GeminiTransport` passes `GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL))` only when the model name starts with `gemma-4-` | Same config for every Gemini-family model | Gemma 4 thinks by default, which adds hidden latency. Other models were not verified to accept `thinking_level` and could fail with INVALID_ARGUMENT. Temperature is not set, so provider defaults stay |
+| Retry routing | With `MODEL_FALLBACK_NAME` set, the retry after `MODEL_TIMEOUT`, `MODEL_PROVIDER_ERROR` or `MODEL_INVALID_OUTPUT` runs on the fallback model | Retry the failing primary | A timeout, 5xx or off-contract reply on the primary is likely to repeat. Rate limits still retry the primary, and rejections are not retried |
 | Doctor | `doctor_ping()` plus a `--doctor` flag on `python -m backend.app.models.adapter` | Edit `scripts/verify.py` | `verify.py` is outside this spec's file list (see Dependencies) |
 
 ## Architecture
@@ -39,7 +41,7 @@ graph TD
 
 Boundaries enforced by tooling:
 
-- `backend.app.models.adapter` may import only the standard library, `pydantic`, `google.genai`, `anthropic`, `backend.app.contracts`, `backend.app.config` (types only), `backend.app.devlog` and `backend.app.error_helpers`.
+- `backend.app.models.adapter` may import only the standard library, `pydantic`, `google.genai`, `anthropic`, `httpx` (OpenRouter transport only), `backend.app.contracts`, `backend.app.config` (types only), `backend.app.devlog` and `backend.app.error_helpers`.
 - No other module may import `google.genai` or `anthropic` (ruff `TID251` banned-api, with a per-file ignore for `adapter.py`, plus an import-linter `forbidden` contract).
 
 ## Sequence Diagrams
@@ -139,8 +141,9 @@ class ProviderTransport(Protocol):
 ```
 
 **Concrete transports**:
-- `GeminiTransport(api_key: str, model: str)` builds `genai.Client(api_key=api_key)` and calls `client.aio.models.generate_content(model=model, contents=prompt)`. It maps `google.genai.errors.APIError.code` (429, 5xx, 4xx) to `FailureKind`. It returns `response.text`. A missing or empty `text` raises `TransportFailure(SERVER)`, because the provider produced no usable reply.
+- `GeminiTransport(api_key: str, model: str)` builds `genai.Client(api_key=api_key)` and calls `client.aio.models.generate_content(model=model, contents=prompt)`. It maps `google.genai.errors.APIError.code` (429, 5xx, 4xx) to `FailureKind`. It returns `response.text`. When `model` starts with `gemma-4-` it also passes `config=GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL))`; other models get no `config`. A missing or empty `text` raises `TransportFailure(SERVER)`, because the provider produced no usable reply.
 - `AnthropicTransport(api_key: str, model: str)` builds `anthropic.AsyncAnthropic(api_key=api_key, max_retries=0)` (SDK retries off, so the adapter owns the single retry) and calls `messages.create(model=model, max_tokens=..., messages=[...])`. It maps `RateLimitError`, `APITimeoutError`, `APIConnectionError` and `APIStatusError.status_code`.
+- `OpenRouterTransport(api_key: str, model: str)` selects `MODEL_PROVIDER=openrouter`. It uses one `httpx.AsyncClient` and sends a non-streaming `POST https://openrouter.ai/api/v1/chat/completions` with headers `Authorization: Bearer <MODEL_API_KEY>`, `Content-Type: application/json`, `HTTP-Referer: http://localhost:8080`, `X-OpenRouter-Title: Remember`. The body is `{"model": <active model>, "messages": [{"role": "user", "content": prompt}]}`, plus `"response_format": {"type": "json_object"}`, `"plugins": [{"id": "response-healing"}]`, `"provider": {"require_parameters": true}`, and `"reasoning": {"effort": "none"}` when the model name contains `gemma-4`. The messages stay a single user message, as in `GeminiTransport`, which sends no system instruction. The active model is the primary or, on the retry, `MODEL_FALLBACK_NAME`, so the fallback builds a second transport on the same provider and key. The request timeout is the adapter's `DEFAULT_TIMEOUT_S` (5.75 s), and the adapter's `asyncio.timeout` and 12 s worst-case ceiling apply unchanged. Reply text comes from `choices[0].message.content`. Mapping: `httpx.TimeoutException` gives `TIMEOUT` (`MODEL_TIMEOUT`); HTTP 408, 429, 500, 502, 503, 504, other 5xx, network errors, non-JSON bodies, and empty or missing `choices` or content give `SERVER` (retryable `MODEL_PROVIDER_ERROR`, so the fallback model takes attempt 2); other 4xx (400, 401, 402, 403, 404) give `REJECTED` (non-retryable `MODEL_PROVIDER_ERROR`). Exceptions are re-raised `from None` and carry only a kind and status, so neither the key nor the Authorization header reaches errors or logs. Setup needs only `MODEL_PROVIDER=openrouter`, `MODEL_NAME`, optional `MODEL_FALLBACK_NAME` and `MODEL_API_KEY`.
 - If the SDK package is not installed, the constructor raises `AppError(C5, resolve_provider, CONFIG_MISSING)`.
 
 ### Component 3: `ModelAdapter`
@@ -177,6 +180,8 @@ def create_model_client(
     transport: ProviderTransport | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
     retry_delay_s: float = DEFAULT_RETRY_DELAY_S,
+    fallback_name: str | None = None,
+    fallback_transport: ProviderTransport | None = None,
 ) -> ModelAdapter: ...
 
 async def doctor_ping(config: ModelConfig, *, transport: ProviderTransport | None = None) -> DoctorReport: ...
@@ -186,14 +191,16 @@ def main(argv: Sequence[str]) -> int: ...
 
 `transport=None` means build the real transport from `config.provider` and `config.api_key.get_secret_value()`. A transport passed by the caller is used as is (the test seam).
 
+`fallback_name` is the C3 `get_model_fallback_name()` value (`MODEL_FALLBACK_NAME`, optional, `None` when absent or blank). A value equal to `config.name` is ignored. With `transport=None` the factory builds a second transport of the same provider and key for the fallback model. With an injected `transport`, a `fallback_name` needs an injected `fallback_transport` too, else `VALIDATION_ERROR` at `validate_fallback`. `ModelAdapter` takes `fallback_transport` and `fallback_model` together (or neither) and an optional `model` name used only for logs.
+
 ## Data Models
 
 ```python
 COMPONENT: Final[str] = "C5"
 MAX_ATTEMPTS: Final[int] = 2                 # 1 call + 1 retry
-DEFAULT_TIMEOUT_S: Final[float] = 5.0        # per attempt; 2 x 5.0 + delay stays under the 12 s pipeline cap
+DEFAULT_TIMEOUT_S: Final[float] = 5.75       # per attempt; 2 x 5.75 + delay stays under the 12 s pipeline cap
 DEFAULT_RETRY_DELAY_S: Final[float] = 0.25
-SUPPORTED_PROVIDERS: Final[Mapping[str, type]] = {"google": GeminiTransport, "anthropic": AnthropicTransport}
+SUPPORTED_PROVIDERS: Final[Mapping[str, type]] = {"google": GeminiTransport, "anthropic": AnthropicTransport, "openrouter": OpenRouterTransport}
 
 class DoctorReport(ContractModel):
     provider: Label
@@ -449,10 +456,15 @@ no other module imports `google.genai` or `anthropic` (`test_no_provider_sdk_out
 
 ## Error Handling
 
+### Fallback model routing
+**Condition**: attempt 1 fails with `MODEL_TIMEOUT`, `MODEL_PROVIDER_ERROR` or `MODEL_INVALID_OUTPUT` (retryable) and a fallback model is configured.
+**Response**: after `retry_delay_s`, attempt 2 runs on the fallback model instead of the primary. The adapter logs `model_fallback` with the task, attempt, triggering code and fallback model name. Every `model_call` log record carries the `model` used. No key, prompt or reply is logged. The other retryable failure (`MODEL_RATE_LIMIT`) retries the primary, and a rejected request is not retried.
+**Recovery**: the call count stays at most 2, so the worst case stays `2 * timeout_s + retry_delay_s` (11.75 s with defaults), inside the 12 s ceiling. Without a fallback model, behaviour is unchanged.
+
 ### Timeout
 **Condition**: `asyncio.timeout(timeout_s)` fires or the transport reports `TIMEOUT`.
 **Response**: attempt 2 after `retry_delay_s`; then `AppError(C5, call_provider, MODEL_TIMEOUT, retryable=True)`.
-**Recovery**: the caller (C11/C12) shows `RESTING_MESSAGE`. Worst case time is `2 * timeout_s + retry_delay_s`, which is 10.25 s with defaults and under the 12 s hard timeout.
+**Recovery**: the caller (C11/C12) shows `RESTING_MESSAGE`. Worst case time is `2 * timeout_s + retry_delay_s`, which is 11.75 s with defaults and under the 12 s hard timeout.
 
 ### Rate limit (429)
 **Condition**: HTTP 429 from the provider.
@@ -491,6 +503,9 @@ Test files follow the C2 layout:
 | `test_rejected_not_retried` | 401 gives 1 call and `retryable=False` |
 | `test_validation_errors` | Bad task, prompt, response_model, provider each give the right step |
 | `test_gemini_transport_maps_errors`, `test_anthropic_transport_maps_errors` | SDK error types map to `FailureKind` |
+| `test_fallback_*`, `test_each_attempt_logs_the_model_it_used`, `test_other_failures_still_retry_the_primary_model` | Fallback takes the retry only after timeout or provider error, logs the model per attempt, stays at 2 calls, and closes both transports |
+| `test_factory_*` | Fallback transport built with the same provider and key, equal-to-primary ignored, injected transport needs an injected fallback |
+| `test_gemma4_gets_minimal_thinking_and_other_models_get_no_config` | `thinking_level=MINIMAL` only for `gemma-4-` models, no temperature |
 | `test_doctor_ping_redacts_key` | Report and CLI stdout and stderr do not contain the key, including on failure |
 
 ### Adversarial tests (exactly as the build guide lists, kept small)
@@ -519,7 +534,7 @@ None against live providers in the default suite. A live smoke check is `python 
 
 ## Performance Considerations
 
-- Worst-case latency per `generate` is `2 * timeout_s + retry_delay_s` (10.25 s by default), inside the 12 s pipeline cap. A caller with a tighter budget can pass a smaller `timeout_s`.
+- Worst-case latency per `generate` is `2 * timeout_s + retry_delay_s` (11.75 s by default), inside the 12 s pipeline cap. A caller with a tighter budget can pass a smaller `timeout_s`.
 - One SDK client per `ModelAdapter`, reused across calls. It is closed in `aclose()` (called from the FastAPI lifespan in C12).
 - The adapter holds no mutable shared state, so concurrent `generate` calls (C8 and C10 in parallel) are safe.
 - The adapter does not count daily or per-session calls. Those limits (C3 `LimitConfig`) are enforced by C12.
@@ -535,7 +550,7 @@ None against live providers in the default suite. A live smoke check is `python 
 
 ## Dependencies
 
-- Internal (allowed imports): `backend.app.contracts` (`AppError`, `ErrorCode`, `ContractModel`, `Id`, `Label`), `backend.app.config` (`ModelConfig`, `get_model_config`, `snapshot_env`), `backend.app.devlog` (`get_logger`, `redact_text`), `backend.app.error_helpers` (`validation_error`, `config_missing_error`).
+- Internal (allowed imports): `backend.app.contracts` (`AppError`, `ErrorCode`, `ContractModel`, `Id`, `Label`), `backend.app.config` (`ModelConfig`, `get_model_config`, `get_model_fallback_name`, `snapshot_env`), `backend.app.devlog` (`get_logger`, `redact_text`), `backend.app.error_helpers` (`validation_error`, `config_missing_error`).
 - External: `google-genai`, `anthropic`, `pydantic>=2`. For tests: `pytest`, `pytest-asyncio`, `hypothesis`. `google-genai` and `anthropic` are **not installed** in the current environment (VERIFY 3).
 - Files this spec will create or edit: `backend/app/models/__init__.py`, `backend/app/models/adapter.py`, the three test files above, and `pyproject.toml` (ruff banned-api entries with a per-file ignore for `adapter.py`, plus an import-linter `forbidden` contract for the SDKs). Dependency declaration for the two SDKs goes where the project keeps its dependencies.
 

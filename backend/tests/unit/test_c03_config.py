@@ -1,4 +1,4 @@
-﻿"""C3 unit tests: config accessors, strict parsing, isolation, and `snapshot_env`.
+"""C3 unit tests: config accessors, strict parsing, isolation, and `snapshot_env`.
 
 Purpose: Prove each accessor fails loudly on a missing, blank, or malformed variable, never
     returns a default, reads only its own variables, hides the API key, and that `snapshot_env`
@@ -39,6 +39,7 @@ from backend.app.config import (
     get_db_config,
     get_limit_config,
     get_model_config,
+    get_model_fallback_name,
     snapshot_env,
 )
 from backend.app.contracts.errors import AppError
@@ -437,3 +438,68 @@ def test_env_example_matches_accessors() -> None:
     assert set(entries) == {*MODEL_ENV_KEYS, *LIMIT_ENV_KEYS, *DB_ENV_KEYS}
     assert entries["MODEL_API_KEY"] == ""
     assert [v for v in entries.values() if re.search(r"AIza[0-9A-Za-z\-_]{35}|sk-ant-", v)] == []
+
+
+# --- MODEL_FALLBACK_NAME (optional) -----------------------------------------------------------------
+
+
+def test_fallback_name_is_none_when_absent_or_blank() -> None:
+    assert get_model_fallback_name(VALID_ENV) is None
+    for blank in ("", "   ", "\t\n"):
+        assert get_model_fallback_name({**VALID_ENV, "MODEL_FALLBACK_NAME": blank}) is None
+
+
+def test_fallback_name_is_returned_trimmed() -> None:
+    env = {**VALID_ENV, "MODEL_FALLBACK_NAME": "  FIXTURE-fallback-model "}
+    assert get_model_fallback_name(env) == "FIXTURE-fallback-model"
+
+
+def test_fallback_name_does_not_change_the_required_model_config() -> None:
+    env = {**VALID_ENV, "MODEL_FALLBACK_NAME": "FIXTURE-fallback-model"}
+    assert get_model_config(env) == get_model_config(VALID_ENV)
+    assert "MODEL_FALLBACK_NAME" not in MODEL_ENV_KEYS
+
+
+@pytest.mark.parametrize("bad", ["FIXTURE-nul\x00cd", "\x00FIXTURE-nul"])
+def test_fallback_name_with_nul_is_a_validation_error(bad: str) -> None:
+    with pytest.raises(AppError) as exc:
+        get_model_fallback_name({**VALID_ENV, "MODEL_FALLBACK_NAME": bad})
+    assert (exc.value.component, exc.value.step, exc.value.code) == (
+        "C3", "get_model_fallback_name", ErrorCode.VALIDATION_ERROR,
+    )  # fmt: skip
+    assert bad not in str(exc.value) and bad not in exc.value.message_dev
+
+
+@pytest.mark.parametrize("bad", [None, 7, ["x"], b"x"])
+def test_fallback_name_non_string_value_is_a_validation_error(bad: Any) -> None:
+    env: Any = {**VALID_ENV, "MODEL_FALLBACK_NAME": bad}
+    if bad is None:
+        assert get_model_fallback_name(env) is None
+        return
+    with pytest.raises(AppError) as exc:
+        get_model_fallback_name(env)
+    assert exc.value.code is ErrorCode.VALIDATION_ERROR
+
+
+@pytest.mark.parametrize("env", [[], "x", 3])
+def test_fallback_name_env_must_be_none_or_a_mapping(env: Any) -> None:
+    with pytest.raises(AppError) as exc:
+        get_model_fallback_name(env)
+    assert (exc.value.step, exc.value.code) == (
+        "get_model_fallback_name", ErrorCode.VALIDATION_ERROR,
+    )  # fmt: skip
+
+
+def test_fallback_name_reads_only_its_own_variable() -> None:
+    env = RecordingEnv({**VALID_ENV, "MODEL_FALLBACK_NAME": "FIXTURE-fallback-model"})
+    get_model_fallback_name(env)
+    assert env.looked_up == ["MODEL_FALLBACK_NAME"]
+
+
+def test_fallback_name_env_none_reads_the_live_process_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("MODEL_FALLBACK_NAME", raising=False)
+    assert get_model_fallback_name() is None
+    monkeypatch.setenv("MODEL_FALLBACK_NAME", "FIXTURE-fallback-model")
+    assert get_model_fallback_name() == "FIXTURE-fallback-model"

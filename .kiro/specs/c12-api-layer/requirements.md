@@ -99,7 +99,7 @@ Semantics fixed by these requirements:
 
 #### Acceptance Criteria
 
-1. THE Rate_Limiter SHALL admit at most `limits.per_session_rate` guarded requests per session in any interval of `rate_window_s` seconds, measured with Ticker.
+1. THE Rate_Limiter SHALL admit at most `limits.per_session_rate` guarded requests per session in any interval of `rate_window_s` seconds, measured with Ticker. `GET /api/checkins/{result_id}` is excluded from this count and is admitted by a separate limiter of the same kind with a limit of ten times `limits.per_session_rate`.
 2. IF a guarded request would exceed that rate, THEN THE Api SHALL respond 429 with the Error_Envelope (`code` equal to `RATE_LIMIT_EXCEEDED`, `retryable` equal to `True`) and a `Retry-After` header holding a whole number of seconds of at least 1, and the handler SHALL NOT run (test `test_rate_limit_returns_demo_resting`).
 3. THE Rate_Limiter SHALL keep the sessions independent, so that requests from one session never reduce the allowance of another.
 4. WHEN the window has moved past the oldest admitted request, THE Rate_Limiter SHALL admit new requests again.
@@ -179,7 +179,7 @@ Semantics fixed by these requirements:
 4. THE Api SHALL store the contribution with C4 `add_contribution(create, now=<Demo_Clock reading>)`, so that the text is verbatim, `reveal_safe` is `False`, and no index card exists until enrichment finishes.
 5. THE Api SHALL acquire 1 Unit before storing.
 6. WHEN the contribution is stored, THE Api SHALL respond 202 with a `ContributionAcceptedResponse` holding only the new `contribution_id`.
-7. THE Api SHALL start exactly one background enrichment task per stored contribution, which calls C7 `write_index_card(contribution, client, index_card_prompt)`, then reopens the sandbox under the session lock and calls C4 `set_index_card`.
+7. THE Api SHALL start exactly one background enrichment task per stored contribution, which calls C7 `write_index_card(contribution, client, index_card_prompt)` with a copy of the stored contribution whose `reveal_safe` is `True` (the stored `False` of a new note means "not indexed yet", so the model value alone decides and C7 still only lowers it), then reopens the sandbox under the session lock and calls C4 `set_index_card`.
 8. IF enrichment raises an App_Error, THEN THE Api SHALL log that typed error once, SHALL leave the contribution with `reveal_safe` equal to `False`, SHALL NOT retry, and SHALL NOT surface the failure to any client.
 9. THE enrichment task SHALL NOT hold the session lock while the model call runs.
 10. THE response SHALL NOT contain the contribution text, an index card, or a count.

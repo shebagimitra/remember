@@ -167,6 +167,57 @@ def test_rate_limit_returns_demo_resting(make_env: Any) -> None:
     assert env.client.get("/api/state", headers=h).status_code == 200  # the window slid
 
 
+def test_poll_has_its_own_budget_of_ten_times_the_session_rate(make_env: Any) -> None:
+    rate = 3
+    env = make_env(per_session_rate=rate, rate_window_s=60.0)
+    h = env.session()
+    result_id = env.checkin(h).json()["result_id"]  # 1 of 3 main-bucket requests
+    for _ in range(rate - 1):
+        assert env.client.get("/api/state", headers=h).status_code == 200
+    assert_resting(
+        env.client.get("/api/state", headers=h), 429, "RATE_LIMIT_EXCEEDED"
+    )  # the main bucket is spent
+    assert_resting(env.client.get("/api/state", headers=h), 429, "RATE_LIMIT_EXCEEDED")
+
+    for i in range(rate * 10):  # the poll bucket is separate and holds ten times the rate
+        polled = env.poll(h, result_id)
+        assert polled.status_code == 200, f"poll {i + 1}: {polled.text}"
+    assert_resting(env.poll(h, result_id), 429, "RATE_LIMIT_EXCEEDED")
+    env.clocks.advance(61)
+    assert env.poll(h, result_id).status_code == 200  # the poll window slid
+    assert env.client.get("/api/state", headers=h).status_code == 200
+
+
+def test_polling_does_not_consume_the_main_budget(make_env: Any) -> None:
+    env = make_env(per_session_rate=3, rate_window_s=60.0)
+    h = env.session()
+    result_id = env.checkin(h).json()["result_id"]
+    for _ in range(20):
+        assert env.poll(h, result_id).status_code == 200
+    assert env.client.get("/api/state", headers=h).status_code == 200
+    assert env.client.get("/api/state", headers=h).status_code == 200
+    assert_resting(env.client.get("/api/state", headers=h), 429, "RATE_LIMIT_EXCEEDED")
+
+
+def test_poll_with_invalid_session_fails_before_any_limiter_or_sandbox_access(
+    make_env: Any,
+) -> None:
+    env = make_env(per_session_rate=3, rate_window_s=60.0)
+    h = env.session()
+    result_id = env.checkin(h).json()["result_id"]
+    boxes = env.root / "sandboxes"
+    before = sorted(p.name for p in boxes.iterdir())
+    opened = spy_open(env.manager)
+    bad = [({}, 400), ({HEADER: "A" * 32}, 400), ({HEADER: "g" * 32}, 400), ({HEADER: "a" * 32}, 404)]
+    for _ in range(40):  # far past the poll allowance of 30: a limiter would answer 429
+        for headers, status in bad:
+            resp = env.client.get(f"/api/checkins/{result_id}", headers=headers)
+            assert resp.status_code == status, resp.text
+            assert_resting(resp, status)
+    assert opened == [] and sorted(p.name for p in boxes.iterdir()) == before
+    assert env.poll(h, result_id).status_code == 200  # the real session's budgets are untouched
+
+
 def test_daily_cap_returns_demo_resting(make_env: Any) -> None:
     env = make_env(daily_cap=3)
     h = env.session()

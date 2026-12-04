@@ -23,7 +23,7 @@ from .errors import api_error
 from .registry import ApiRuntime
 from .schemas import SESSION_HEADER
 
-__all__ = ["COMPONENT", "get_deps", "get_runtime", "require_session"]
+__all__ = ["COMPONENT", "get_deps", "get_runtime", "require_poll_session", "require_session"]
 
 COMPONENT: Final[str] = "C12"
 _STEP: Final[str] = "guard_session"
@@ -53,6 +53,17 @@ def get_deps(request: Request) -> ApiDependencies:
     return deps
 
 
+def _identify(request: Request, deps: ApiDependencies) -> str:
+    """Return the validated session id of a request whose sandbox exists (no limiter is touched)."""
+    raw = request.headers.get(SESSION_HEADER)
+    if raw is None:
+        raise api_error(_STEP, ErrorCode.VALIDATION_ERROR, "the session header is missing")
+    session_id = validate_session_id(raw, step=_STEP)
+    if not deps.manager.exists(session_id):
+        raise api_error(_STEP, ErrorCode.SANDBOX_NOT_FOUND, "no sandbox exists for the session")
+    return session_id
+
+
 async def require_session(request: Request) -> str:
     """Validate the session header, confirm the sandbox, and apply the rate limit.
 
@@ -64,11 +75,20 @@ async def require_session(request: Request) -> str:
     """
     deps = get_deps(request)
     runtime = get_runtime(request)
-    raw = request.headers.get(SESSION_HEADER)
-    if raw is None:
-        raise api_error(_STEP, ErrorCode.VALIDATION_ERROR, "the session header is missing")
-    session_id = validate_session_id(raw, step=_STEP)
-    if not deps.manager.exists(session_id):
-        raise api_error(_STEP, ErrorCode.SANDBOX_NOT_FOUND, "no sandbox exists for the session")
+    session_id = _identify(request, deps)
     runtime.limiter.hit(session_id, deps.ticker())
+    return session_id
+
+
+async def require_poll_session(request: Request) -> str:
+    """Like require_session, but charge the separate, larger poll budget.
+
+    IN: request with an X-Session-Id header. OUT: the 32-character session id.
+    FAILS-WITH: the same errors as require_session; RATE_LIMIT_EXCEEDED applies to the poll
+        limiter only, so polling never consumes the budget of the other endpoints.
+    """
+    deps = get_deps(request)
+    runtime = get_runtime(request)
+    session_id = _identify(request, deps)
+    runtime.poll_limiter.hit(session_id, deps.ticker())
     return session_id

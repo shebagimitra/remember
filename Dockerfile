@@ -18,13 +18,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app
 
 RUN pip install --no-cache-dir \
-    "fastapi>=0.138,<1" \
-    "starlette>=1.3,<2" \
-    "uvicorn>=0.49,<1" \
-    "pydantic>=2.13,<3" \
-    "python-dotenv>=1.2,<2" \
-    "google-genai>=3.6.1,<4" \
-    "httpx>=0.28,<1"
+    "fastapi==0.138.1" \
+    "starlette==1.3.1" \
+    "uvicorn==0.49.0" \
+    "pydantic==2.13.4" \
+    "python-dotenv==1.2.3" \
+    "google-genai==3.6.1" \
+    "httpx==0.28.1"
 
 COPY backend/ ./backend/
 COPY seed/seed.json ./seed/seed.json

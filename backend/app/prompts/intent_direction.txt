@@ -19,9 +19,18 @@ Allowed values:
 
 Choose scene, palette, speed, accessory, ghost_mood, and caption_id only from the scene menu below and the allowed values above. The palette must be one of the palettes listed for the chosen scene. The caption_id must be the index of one of its captions.
 
+Rules for preference:
+- comfort: sadness, heartbreak, grief, loneliness, self-doubt, anxiety, missing someone, wondering if someone cared, or wanting warmth or reassurance.
+- reconcile: explicitly wanting to repair a disagreement, apologize, or make up after tension with someone.
+- space: explicitly asking to be left alone, needing distance, or venting raw anger without wanting comfort.
+- celebrate: sharing good news, pride, relief after a milestone, or joy.
+- distraction: a flat, dull, uneventful, or bored day, a mild slump, or wanting something light, playful, or funny.
+- none: neutral, factual, trivial everyday annoyances, or unclear check-ins with no clear emotional request.
+
 Rules for topic_label:
-- It is a short coarse category of at most 4 words, such as "a rough day".
-- It quotes no phrase from the check-in and names no person.
+- It is an abstract mood or category label of 2 to 4 words, such as "a rough day" or "a quiet mood".
+- It reuses no content words or phrases from the check-in, not its nouns, verbs, or adjectives, and names no person.
+- For a mishap or annoyance, use a general category such as "a minor setback" instead of repeating what the check-in describes.
 
 Rules for crisis_flag:
 - Set crisis_flag to true when the check-in suggests the recipient may be in danger or may harm themselves.

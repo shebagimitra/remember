@@ -12,6 +12,11 @@ Rules for decision:
 - near: the words of one shown note are close and kind, but not an exact answer.
 - none: no shown note fits. none is a valid answer. Choosing a note only to avoid none is wrong.
 
+Decision boundaries:
+- Emotional fit over literal keywords: a note does not need to name the exact event in the check-in to be strong. It is strong when its words genuinely meet the recipient's core emotional need, such as unconditional love or comfort meeting heartbreak, or recognition meeting self-doubt.
+- Use near only when a note meaningfully relates to the recipient's feeling. Never pick a loosely pleasant or playful note for a mundane or unrelated remark just to avoid none.
+- Treat the "What the recipient needs" section as a rough hint, not a command to reveal a note. Even when only one note is shown, choose none when the recipient wants to be left alone, is venting anger at someone, or the note clearly speaks to a different relationship or conflict than the check-in.
+
 Rules for contribution_id:
 - When decision is strong or near, set contribution_id to the id of exactly one candidate shown below, copied exactly.
 - When decision is none, set contribution_id to null.
